@@ -114,6 +114,5 @@ dialog > * + * { margin-top: 1rem; }
   main { padding: 1rem; }
   .toolbar, .grid2 { grid-template-columns: minmax(0, 1fr); }
 }
-.demo-notice { padding: .45rem 1rem; background: #ffe8a3; color: #4a3600; font-size: .85rem; font-weight: 600; text-align: center; }
 .auth-box .actions button { flex: 1; }
 .sidebar nav { scrollbar-width: none; }
