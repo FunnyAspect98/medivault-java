@@ -1,6 +1,5 @@
 target/
 backend-storage/
 .env
-.claude/
 run-demo.cmd
 *.log
