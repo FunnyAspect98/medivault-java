@@ -13,17 +13,17 @@ import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 
-/** Creates the first administrator from ADMIN_EMAIL / ADMIN_PASSWORD. Never changes an existing account. */
+// Creates the first admin account on startup, if it does not exist.
 @Component
-public class AdminBootstrap implements ApplicationRunner {
+public class AdminSetup implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(AdminBootstrap.class);
+    private static final Logger log = LoggerFactory.getLogger(AdminSetup.class);
 
     private final UserRepository userRepository;
     private final String email;
     private final String password;
 
-    public AdminBootstrap(UserRepository userRepository,
+    public AdminSetup(UserRepository userRepository,
                           @Value("${medivault.admin.email:}") String email,
                           @Value("${medivault.admin.password:}") String password) {
         this.userRepository = userRepository;

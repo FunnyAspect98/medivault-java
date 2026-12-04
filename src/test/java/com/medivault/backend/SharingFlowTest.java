@@ -13,10 +13,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Runs the real application against a real SQL database, from registration to revoked access. */
+// Tests the full flow: register, upload, share and revoke.
 @SpringBootTest
 @AutoConfigureMockMvc
-class ApplicationFlowTest {
+class SharingFlowTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
@@ -97,7 +97,7 @@ class ApplicationFlowTest {
     @Test
     void repeatedWrongPasswordsAreBlocked() throws Exception {
         register("Lock", "lock@example.test");
-        for (int i = 0; i < LoginAttemptLimiter.MAX_FAILURES; i++) {
+        for (int i = 0; i < LoginLimiter.MAX_FAILURES; i++) {
             attempt("lock@example.test", "wrong-password").andExpect(status().isUnauthorized());
         }
         attempt("lock@example.test", "test-only-password").andExpect(status().isTooManyRequests());

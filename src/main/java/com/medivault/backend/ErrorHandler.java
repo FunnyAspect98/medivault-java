@@ -12,9 +12,9 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 import java.util.Map;
 
-/** Returns the same {"message": ...} shape for request errors raised by the framework. */
+// Sends error messages in one common format.
 @RestControllerAdvice
-public class ApiExceptionHandler {
+public class ErrorHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, String>> tooLarge() {

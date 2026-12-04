@@ -2,12 +2,12 @@ package com.medivault.backend;
 
 import java.io.IOException;
 
-/** Where the bytes of uploaded documents are kept. */
+// Storage for uploaded files.
 public interface FileStore {
 
     void save(String name, byte[] data) throws IOException;
 
-    /** Returns null when no file is stored under this name. */
+    // Gives null if the file is not found.
     byte[] read(String name) throws IOException;
 
     void delete(String name) throws IOException;

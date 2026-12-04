@@ -207,7 +207,7 @@ public class DocumentController {
         return notes.trim().length() > 500 ? "Notes can be up to 500 characters." : null;
     }
 
-    /** The browser-supplied content type can be faked, so check the first bytes of the file too. */
+    // Check the first bytes so a renamed file cannot be uploaded.
     private static boolean matchesDeclaredType(MultipartFile file) {
         byte[] signature = switch (String.valueOf(file.getContentType())) {
             case "application/pdf" -> new byte[]{'%', 'P', 'D', 'F', '-'};

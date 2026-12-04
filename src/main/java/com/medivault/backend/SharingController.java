@@ -74,7 +74,7 @@ public class SharingController {
         if (java.util.Objects.equals(recipient.getId(), patientId) && recipient.getId() != null) {
             return badRequest("You cannot share a document with yourself.");
         }
-        // Sharing again replaces the earlier consent, so one revoke always removes access.
+        // Sharing again cancels the old share first.
         if (recipient.getId() != null) {
             shareRepository.findAllByDocumentIdAndRecipientIdAndRevokedAtIsNull(documentId, recipient.getId())
                     .forEach(previous -> previous.revoke(Instant.now()));

@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Keeps files in one folder. Used for files uploaded before database storage, and by tests. */
+// Saves files in a folder (old uploads and tests).
 class DiskFileStore implements FileStore {
 
     private final Path root;

@@ -24,7 +24,7 @@ public class AuthController {
     private final UserRepository userRepository;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-    private final LoginAttemptLimiter loginLimiter = new LoginAttemptLimiter();
+    private final LoginLimiter loginLimiter = new LoginLimiter();
 
     public AuthController(UserRepository userRepository) {
         this.userRepository = userRepository;

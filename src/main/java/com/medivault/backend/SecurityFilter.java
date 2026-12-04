@@ -9,9 +9,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/** Adds browser security headers and stops medical data from being cached. */
+// Adds security headers to every response.
 @Component
-public class SecurityHeadersFilter extends OncePerRequestFilter {
+public class SecurityFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

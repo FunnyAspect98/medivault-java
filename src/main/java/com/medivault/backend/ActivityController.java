@@ -13,14 +13,14 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.Instant;
 import java.util.Map;
 
-/** Lets a signed-in user see their own actions and every access to their documents. */
+// Shows the activity history of the logged in user.
 @RestController
 @RequestMapping("/api/activity")
-public class AuditController {
+public class ActivityController {
 
     private final AuditLogRepository auditLogRepository;
 
-    public AuditController(AuditLogRepository auditLogRepository) {
+    public ActivityController(AuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
     }
 

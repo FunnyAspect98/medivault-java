@@ -18,7 +18,7 @@ let renderId = 0;
 
 /* ---------- helpers ---------- */
 
-// Builds DOM nodes. Text is always inserted as text, so user data can never run as HTML.
+// Creates an HTML element. Text stays plain text, which is safer.
 function el(tag, attrs, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs || {})) {
@@ -68,7 +68,7 @@ function toast(message) {
 const pad = (n) => String(n).padStart(2, "0");
 const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const formatSize = (bytes) => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-// Date-only values are read at midday so the time zone cannot move them to another day.
+// Use midday so the date does not shift with time zones.
 const formatDate = (value) => new Date(value.length === 10 ? `${value}T12:00:00` : value)
   .toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 const formatTime = (value) => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -83,7 +83,7 @@ const empty = (text, action) => el("div", { class: "card empty" }, el("p", { cla
 const brand = () => el("div", { class: "brand" }, el("img", { src: "logo.svg", alt: "" }), "MediVault");
 const facts = (rows) => el("dl", null, rows.map(([term, value]) => [el("dt", null, term), el("dd", null, value)]));
 
-// A form that shows server errors inline and cannot be submitted twice.
+// Form with an error message; the button is disabled while sending.
 function form(onSubmit, submitLabel, children, extraButtons = []) {
   const error = el("p", { class: "form-error", role: "alert" });
   const submit = el("button", { type: "submit" }, submitLabel);

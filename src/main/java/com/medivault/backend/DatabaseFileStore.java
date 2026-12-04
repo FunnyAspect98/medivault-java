@@ -12,10 +12,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Keeps files in the SQL database, so they survive hosting that wipes its disk.
- * Each file is split into pieces because some databases limit the size of one row.
- */
+// Saves uploaded files in the database, split into small parts.
 @Component
 public class DatabaseFileStore implements FileStore {
 

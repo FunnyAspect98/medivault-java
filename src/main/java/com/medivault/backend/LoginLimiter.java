@@ -6,8 +6,8 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Slows password guessing: blocks a key after repeated failures. Held in memory, so it is per server. */
-class LoginAttemptLimiter {
+// Blocks login for some time after too many wrong passwords.
+class LoginLimiter {
 
     static final int MAX_FAILURES = 5;
     private static final Duration LOCK_PERIOD = Duration.ofMinutes(15);
@@ -16,11 +16,11 @@ class LoginAttemptLimiter {
     private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
     private final Clock clock;
 
-    LoginAttemptLimiter() {
+    LoginLimiter() {
         this(Clock.systemUTC());
     }
 
-    LoginAttemptLimiter(Clock clock) {
+    LoginLimiter(Clock clock) {
         this.clock = clock;
     }
 

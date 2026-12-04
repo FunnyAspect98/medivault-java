@@ -53,7 +53,7 @@ public class AdminController {
             if (java.util.Objects.equals(actor.getId(), target.getId()) && role != UserRole.ADMINISTRATOR) {
                 return error(HttpStatus.BAD_REQUEST, "You cannot remove your own administrator access.");
             }
-            // A user who is no longer a doctor loses access to everything shared with them.
+            // If someone stops being a doctor, remove their access.
             if (target.getRole() == UserRole.DOCTOR && role != UserRole.DOCTOR) {
                 shareRepository.findAllByRecipientIdOrderByConsentedAtDesc(target.getId()).stream()
                         .filter(share -> share.isActive(Instant.now()))
