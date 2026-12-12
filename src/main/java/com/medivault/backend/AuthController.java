@@ -1,12 +1,15 @@
 package com.medivault.backend;
 
 import com.medivault.backend.model.User;
+import com.medivault.backend.model.UserRole;
+import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,16 +20,18 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-// Register, sign in, sign out and change password.
+// Account pages: register, sign in, sign out, password and activity history.
 @Controller
 public class AuthController {
 
     private final UserRepository userRepository;
+    private final AuditLogRepository auditLogRepository;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final LoginLimiter loginLimiter = new LoginLimiter();
 
-    public AuthController(UserRepository userRepository) {
+    public AuthController(UserRepository userRepository, AuditLogRepository auditLogRepository) {
         this.userRepository = userRepository;
+        this.auditLogRepository = auditLogRepository;
     }
 
     @GetMapping("/login")
@@ -56,7 +61,7 @@ public class AuthController {
             problem = "An account with that email already exists.";
         } else {
             try {
-                User user = userRepository.save(new User(cleanName, cleanEmail, passwordEncoder.encode(password)));
+                User user = userRepository.save(new User(cleanName, cleanEmail, passwordEncoder.encode(password), UserRole.PATIENT));
                 return signIn(user, request);
             } catch (DataIntegrityViolationException exception) {
                 problem = "An account with that email already exists.";
@@ -99,6 +104,13 @@ public class AuthController {
     @GetMapping("/profile")
     public String profile() {
         return "profile";
+    }
+
+    @GetMapping("/activity")
+    @Transactional(readOnly = true)
+    public String activity(@RequestAttribute("me") User me, Model model) {
+        model.addAttribute("events", auditLogRepository.findVisibleTo(me.getId()));
+        return "activity";
     }
 
     @PostMapping("/profile/password")

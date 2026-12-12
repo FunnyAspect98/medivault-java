@@ -12,12 +12,7 @@
         <a class="button secondary" href="/shared">Close</a>
       </div>
     </div>
-    <section class="card preview">
-      <img th:if="${share.document.contentType != null and share.document.contentType.startsWith('image/')}"
-           th:src="@{/shares/{id}/view(id=${share.id})}" th:alt="${share.document.filename}">
-      <iframe th:unless="${share.document.contentType != null and share.document.contentType.startsWith('image/')}"
-              th:src="@{/shares/{id}/view(id=${share.id})}" th:title="${share.document.filename}"></iframe>
-    </section>
+    <section th:replace="~{layout :: preview(@{/shares/{id}/view(id=${share.id})}, ${share.document})}"></section>
   </th:block>
 </div>
 </body>

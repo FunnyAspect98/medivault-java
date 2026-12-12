@@ -12,6 +12,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
@@ -29,6 +30,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 
 // Dashboard, document list, upload, edit, delete and download.
@@ -83,6 +85,17 @@ public class DocumentController {
         return "documents";
     }
 
+    // The fields of the upload and edit form.
+    public record Details(String title, String category, String documentDate, String provider, String notes) {
+        public Details {
+            title = Objects.requireNonNullElse(title, "").trim();
+            category = Objects.requireNonNullElse(category, "").trim();
+            documentDate = Objects.requireNonNullElse(documentDate, "");
+            provider = Objects.requireNonNullElse(provider, "").trim();
+            notes = Objects.requireNonNullElse(notes, "").trim();
+        }
+    }
+
     @GetMapping("/upload")
     public String uploadPage() {
         return "form";
@@ -91,22 +104,20 @@ public class DocumentController {
     @Transactional
     @PostMapping("/upload")
     public String upload(@RequestAttribute("me") User me, @RequestParam MultipartFile file,
-                         @RequestParam String title, @RequestParam String category, @RequestParam String documentDate,
-                         @RequestParam(defaultValue = "") String provider,
-                         @RequestParam(defaultValue = "") String notes,
-                         Model model, RedirectAttributes flash) throws IOException {
-        LocalDate date = parseDate(documentDate);
+                         @ModelAttribute("form") Details form, Model model, RedirectAttributes flash) throws IOException {
         String problem = file.isEmpty() || file.getSize() > MAX_FILE_SIZE || !hasValidContent(file)
                 ? "Choose a PDF, JPG or PNG file up to 10 MB."
-                : metadataError(title, category, date, provider, notes);
+                : check(form);
         if (problem != null) {
-            return formWithError(model, problem, title, category, documentDate, provider, notes);
+            model.addAttribute("error", problem);
+            return "form";
         }
         String filename = sanitizeFilename(file.getOriginalFilename());
         String storageName = UUID.randomUUID() + "-" + filename;
         fileStore.save(storageName, file.getBytes());
-        Document saved = documentRepository.save(new Document(me, title.trim(), category.trim(), filename,
-                storageName, date, Instant.now(), provider.trim(), file.getSize(), file.getContentType(), notes.trim()));
+        Document saved = documentRepository.save(new Document(me, form.title(), form.category(), filename, storageName,
+                parseDate(form.documentDate()), Instant.now(), form.provider(), file.getSize(), file.getContentType(),
+                form.notes()));
         audit("DOCUMENT_UPLOADED", me, saved, "Uploaded by document owner.");
         flash.addFlashAttribute("notice", "Document uploaded.");
         return "redirect:/documents/" + saved.getId();
@@ -122,25 +133,23 @@ public class DocumentController {
     public String editPage(@RequestAttribute("me") User me, @PathVariable Long id, Model model) {
         Document document = find(id, me);
         model.addAttribute("id", id);
-        fill(model, document.getTitle(), document.getCategory(), document.getDocumentDate().toString(),
-                document.getProvider(), document.getNotes());
+        model.addAttribute("form", new Details(document.getTitle(), document.getCategory(),
+                document.getDocumentDate().toString(), document.getProvider(), document.getNotes()));
         return "form";
     }
 
     @PostMapping("/documents/{id}/edit")
     public String edit(@RequestAttribute("me") User me, @PathVariable Long id,
-                       @RequestParam String title, @RequestParam String category, @RequestParam String documentDate,
-                       @RequestParam(defaultValue = "") String provider,
-                       @RequestParam(defaultValue = "") String notes,
-                       Model model, RedirectAttributes flash) {
+                       @ModelAttribute("form") Details form, Model model, RedirectAttributes flash) {
         Document document = find(id, me);
-        LocalDate date = parseDate(documentDate);
-        String problem = metadataError(title, category, date, provider, notes);
+        String problem = check(form);
         if (problem != null) {
             model.addAttribute("id", id);
-            return formWithError(model, problem, title, category, documentDate, provider, notes);
+            model.addAttribute("error", problem);
+            return "form";
         }
-        document.updateMetadata(title.trim(), category.trim(), provider.trim(), date, notes.trim());
+        document.updateMetadata(form.title(), form.category(), form.provider(), parseDate(form.documentDate()),
+                form.notes());
         documentRepository.save(document);
         flash.addFlashAttribute("notice", "Details saved.");
         return "redirect:/documents/" + id;
@@ -148,8 +157,7 @@ public class DocumentController {
 
     @Transactional
     @PostMapping("/documents/{id}/delete")
-    public String delete(@RequestAttribute("me") User me, @PathVariable Long id, RedirectAttributes flash)
-            throws IOException {
+    public String delete(@RequestAttribute("me") User me, @PathVariable Long id, RedirectAttributes flash) {
         Document document = find(id, me);
         fileStore.delete(document.getFilePath());
         shareRepository.deleteAllByDocumentId(id);
@@ -171,7 +179,7 @@ public class DocumentController {
     }
 
     private ResponseEntity<Resource> send(Document document, User me, boolean inline) {
-        byte[] data = Web.read(fileStore, document);
+        byte[] data = fileStore.read(document.getFilePath());
         if (data == null) throw Web.notFound("Document file not found.");
         audit("DOCUMENT_DOWNLOADED", me, document, "Downloaded by document owner.");
         return Web.file(document, data, inline);
@@ -194,32 +202,17 @@ public class DocumentController {
         return documents.stream().filter(d -> d.getCategory().equals(category)).count();
     }
 
-    // Shows the form again with what the user typed.
-    private static String formWithError(Model model, String problem, String title, String category,
-                                        String documentDate, String provider, String notes) {
-        model.addAttribute("error", problem);
-        fill(model, title, category, documentDate, provider, notes);
-        return "form";
-    }
-
-    private static void fill(Model model, String title, String category, String documentDate,
-                             String provider, String notes) {
-        model.addAttribute("title", title);
-        model.addAttribute("category", category);
-        model.addAttribute("documentDate", documentDate);
-        model.addAttribute("provider", provider);
-        model.addAttribute("notes", notes);
-    }
-
-    private String metadataError(String title, String category, LocalDate date, String provider, String notes) {
-        if (title.isBlank() || category.isBlank() || date == null) {
+    // Gives the first problem with the form, or null if it is fine.
+    private String check(Details form) {
+        LocalDate date = parseDate(form.documentDate());
+        if (form.title().isEmpty() || form.category().isEmpty() || date == null) {
             return "Title, category, and a valid document date are required.";
         }
         if (date.isAfter(format.today())) return "The document date cannot be in the future.";
-        if (title.trim().length() > 200 || category.trim().length() > 100 || provider.trim().length() > 200) {
+        if (form.title().length() > 200 || form.category().length() > 100 || form.provider().length() > 200) {
             return "Title, category, or provider is too long.";
         }
-        return notes.trim().length() > 500 ? "Notes can be up to 500 characters." : null;
+        return form.notes().length() > 500 ? "Notes can be up to 500 characters." : null;
     }
 
     // Checks the first bytes so a renamed file cannot be uploaded.

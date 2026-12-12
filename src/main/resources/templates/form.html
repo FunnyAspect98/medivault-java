@@ -20,22 +20,22 @@
         </label>
         <div class="grid2">
           <label>Document title
-            <input name="title" required maxlength="200" th:value="${title}">
+            <input name="title" required maxlength="200" th:value="${form?.title}">
           </label>
           <label>Category
             <select name="category" required>
               <option value="">Select a category</option>
-              <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == category}"></option>
+              <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == form?.category}"></option>
             </select>
           </label>
           <label>Hospital or doctor (optional)
-            <input name="provider" maxlength="200" th:value="${provider}">
+            <input name="provider" maxlength="200" th:value="${form?.provider}">
           </label>
           <label>Document date
-            <input name="documentDate" type="date" required th:max="${@fmt.today()}" th:value="${documentDate}">
+            <input name="documentDate" type="date" required th:max="${@fmt.today()}" th:value="${form?.documentDate}">
           </label>
           <label class="wide">Notes (optional, up to 500 characters)
-            <textarea name="notes" maxlength="500" th:text="${notes}"></textarea>
+            <textarea name="notes" maxlength="500" th:text="${form?.notes}"></textarea>
           </label>
         </div>
         <div class="actions">

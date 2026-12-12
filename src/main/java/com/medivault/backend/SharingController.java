@@ -134,7 +134,7 @@ public class SharingController {
     }
 
     private ResponseEntity<Resource> send(DocumentShare share, boolean inline) {
-        byte[] data = Web.read(fileStore, share.getDocument());
+        byte[] data = fileStore.read(share.getDocument().getFilePath());
         if (data == null) throw Web.notFound("Shared document not found.");
         auditLogRepository.save(new AuditLog("SHARE_DOWNLOADED", share.getRecipient(), share.getDocument(),
                 Instant.now(), "Downloaded through active patient consent."));

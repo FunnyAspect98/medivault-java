@@ -10,7 +10,6 @@ A website to store medical documents and share them with a doctor.
 - Share a document with a doctor, with an end date, and revoke it any time
 - Activity history of who opened your documents
 - Admin page to approve doctors
-- A small FHIR-style API (`/api/fhir`)
 - No JavaScript: every page is made on the server
 
 ## Built with

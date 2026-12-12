@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Shared parts: page frame, document row and the document form fields. -->
+<!-- Shared parts: page frame, file preview and document row. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
 <head th:fragment="head(title)">
@@ -37,6 +37,11 @@
   </main>
 </div>
 
+<section th:fragment="preview(url, file)" class="card preview" th:with="image=${file.contentType != null and file.contentType.startsWith('image/')}">
+  <img th:if="${image}" th:src="${url}" th:alt="${file.filename}">
+  <iframe th:unless="${image}" th:src="${url}" th:title="${file.filename}"></iframe>
+</section>
+
 <article th:fragment="row(doc)" class="card row">
   <div class="info">
     <a th:href="@{/documents/{id}(id=${doc.id})}"><strong th:text="${doc.title}"></strong></a>
@@ -50,7 +55,7 @@
   <div class="actions">
     <a class="button secondary" th:href="@{/documents/{id}(id=${doc.id})}">View</a>
     <a class="button secondary" th:href="@{/documents/{id}/download(id=${doc.id})}">Download</a>
-    <a class="button secondary" th:href="@{/documents/{id}(id=${doc.id}) + '#share'}">Share</a>
+    <a class="button secondary" th:href="@{/documents/{id}(id=${doc.id})} + '#share'">Share</a>
   </div>
 </article>
 </body>

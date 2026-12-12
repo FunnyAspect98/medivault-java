@@ -46,6 +46,7 @@ class WebsiteTest {
                     .andExpect(content().string(not(containsString("<script"))));
         }
         mvc.perform(get("/styles.css")).andExpect(status().isOk());
+        mvc.perform(get("/api/health")).andExpect(content().string("MediVault backend is running"));
 
         MockHttpSession someone = register("Every Page", "pages@example.test");
         for (String path : new String[]{"/", "/documents", "/upload", "/shared", "/activity", "/profile"}) {
@@ -99,7 +100,8 @@ class WebsiteTest {
         page(owner, "/documents/" + id + "/view")
                 .andExpect(header().string("Content-Disposition", containsString("inline")))
                 .andExpect(header().string("Content-Security-Policy", "frame-ancestors 'self'"));
-        page(owner, "/documents?search=blood").andExpect(content().string(containsString("Showing 1 of 1")));
+        page(owner, "/documents?search=blood").andExpect(content().string(containsString("Showing 1 of 1")))
+                .andExpect(content().string(containsString("href=\"/documents/" + id + "#share\"")));
         page(owner, "/documents?category=Prescriptions").andExpect(content().string(containsString("No documents match")));
 
         page(other, "/documents/" + id).andExpect(status().isNotFound());
@@ -147,13 +149,11 @@ class WebsiteTest {
         page(doctor, "/shares/" + shareId).andExpect(status().isOk());
         page(doctor, "/shares/" + shareId + "/view").andExpect(content().bytes(PDF));
         page(patient, "/shares/" + shareId + "/download").andExpect(status().isNotFound());
-        page(doctor, "/api/fhir/DocumentReference/" + id).andExpect(status().isOk());
         page(patient, "/activity").andExpect(content().string(containsString("Shared file opened")));
 
         mvc.perform(post("/shares/" + shareId + "/revoke").session(patient))
                 .andExpect(flash().attribute("notice", "Access revoked."));
         page(doctor, "/shares/" + shareId + "/download").andExpect(status().isNotFound());
-        page(doctor, "/api/fhir/Binary/" + id).andExpect(status().isNotFound());
 
         share(patient, id, "doc@example.test", "");
         role(admin, doctorId, "PATIENT");
