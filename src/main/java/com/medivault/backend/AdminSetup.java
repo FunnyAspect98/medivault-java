@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 
-// Creates the admin and demo accounts on startup, if they do not exist.
+// Creates the admin and demo accounts on startup. Demo passwords are reset at every start.
 @Component
 public class AdminSetup implements ApplicationRunner {
 
@@ -23,6 +23,7 @@ public class AdminSetup implements ApplicationRunner {
     private final String email;
     private final String password;
     private final String demoPassword;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     public AdminSetup(UserRepository userRepository,
                       @Value("${medivault.admin.email:}") String email,
@@ -45,12 +46,17 @@ public class AdminSetup implements ApplicationRunner {
     }
 
     private void create(String name, String address, String secret, int minimum, UserRole role) {
-        if (userRepository.findByEmailIgnoreCase(address).isPresent()) return;
+        User existing = userRepository.findByEmailIgnoreCase(address).orElse(null);
+        // The admin keeps a changed password; demo accounts go back to the published one.
+        if (existing != null && (role == UserRole.ADMINISTRATOR
+                || encoder.matches(secret, existing.getPasswordHash()))) return;
         if (secret.length() < minimum) {
             log.warn("{} not created: the password must be at least {} characters.", name, minimum);
             return;
         }
-        userRepository.save(new User(name, address, new BCryptPasswordEncoder().encode(secret), role));
-        log.info("{} account created.", name);
+        User user = existing != null ? existing : new User(name, address, "", role);
+        user.setPasswordHash(encoder.encode(secret));
+        userRepository.save(user);
+        log.info("{} account ready.", name);
     }
 }
