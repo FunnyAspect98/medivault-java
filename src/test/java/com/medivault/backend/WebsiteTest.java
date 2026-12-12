@@ -30,6 +30,7 @@ class WebsiteTest {
     private static final byte[] PDF = "%PDF-1.4 test".getBytes();
 
     @Autowired private MockMvc mvc;
+    @Autowired private AdminSetup setup;
     @Autowired private UserRepository users;
     @Autowired private DocumentRepository documents;
     @Autowired private DocumentShareRepository shares;
@@ -122,6 +123,10 @@ class WebsiteTest {
 
     @Test
     void demoAccountsCanSignIn() throws Exception {
+        var patient = users.findByEmailIgnoreCase("patient@demo.test").orElseThrow();
+        patient.setPasswordHash("changed");
+        users.save(patient);
+        setup.run(null); // a restart puts the demo password back
         signIn("patient@demo.test", "test-only-demo-password").andExpect(redirectedUrl("/"));
         signIn("doctor@demo.test", "test-only-demo-password").andExpect(redirectedUrl("/"));
     }
