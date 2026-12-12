@@ -41,7 +41,8 @@ Then open http://localhost:8080. If that port is busy, set `$env:PORT="8085"` fi
 To create an admin account, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12 or more characters)
 before starting.
 
-Set `DEMO_PASSWORD` (8 or more characters) to create `patient@demo.test` and `doctor@demo.test`.
+The demo accounts `patient@demo.test` and `doctor@demo.test` are created at startup. Their password is in
+`application.properties`.
 
 ## Test
 
