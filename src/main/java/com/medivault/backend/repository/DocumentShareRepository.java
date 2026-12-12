@@ -21,7 +21,6 @@ public interface DocumentShareRepository extends JpaRepository<DocumentShare, Lo
     List<DocumentShare> findAllByRecipientIdOrderByConsentedAtDesc(Long recipientId);
     @EntityGraph(attributePaths = {"document", "patient", "recipient"})
     List<DocumentShare> findAllByPatientIdOrderByConsentedAtDesc(Long patientId);
-    @EntityGraph(attributePaths = {"document", "document.owner"})
     List<DocumentShare> findAllByDocumentIdAndRecipientIdAndRevokedAtIsNull(Long documentId, Long recipientId);
 
     @Modifying

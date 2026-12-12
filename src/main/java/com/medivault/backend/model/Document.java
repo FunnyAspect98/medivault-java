@@ -75,7 +75,6 @@ public class Document {
     }
 
     public Long getId() { return id; }
-    public User getOwner() { return owner; }
     public String getTitle() { return title; }
     public String getCategory() { return category; }
     public String getFilename() { return filename; }

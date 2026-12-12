@@ -11,9 +11,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
-import java.util.Map;
-
 // Small helpers shared by the controllers.
 final class Web {
 
@@ -25,21 +22,8 @@ final class Web {
         return session.getAttribute("userId") instanceof Long id ? id : null;
     }
 
-    static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message));
-    }
-
     static ResponseStatusException notFound(String message) {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, message);
-    }
-
-    // Gives null if the stored file cannot be read.
-    static byte[] read(FileStore store, Document document) {
-        try {
-            return store.read(document.getFilePath());
-        } catch (IOException exception) {
-            return null;
-        }
     }
 
     // Inline shows the file inside the page; otherwise the browser saves it.

@@ -12,12 +12,7 @@
       </div>
     </div>
     <div class="detail">
-      <section class="card preview">
-        <img th:if="${document.contentType != null and document.contentType.startsWith('image/')}"
-             th:src="@{/documents/{id}/view(id=${document.id})}" th:alt="${document.filename}">
-        <iframe th:unless="${document.contentType != null and document.contentType.startsWith('image/')}"
-                th:src="@{/documents/{id}/view(id=${document.id})}" th:title="${document.filename}"></iframe>
-      </section>
+      <section th:replace="~{layout :: preview(@{/documents/{id}/view(id=${document.id})}, ${document})}"></section>
       <aside class="list">
         <div class="card">
           <dl>

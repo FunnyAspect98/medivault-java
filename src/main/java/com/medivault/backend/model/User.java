@@ -33,10 +33,6 @@ public class User {
     protected User() {
     }
 
-    public User(String name, String email, String passwordHash) {
-        this(name, email, passwordHash, UserRole.PATIENT);
-    }
-
     public User(String name, String email, String passwordHash, UserRole role) {
         this.name = name;
         this.email = email;

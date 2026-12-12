@@ -47,7 +47,6 @@ public class DocumentShare {
     public Document getDocument() { return document; }
     public User getPatient() { return patient; }
     public User getRecipient() { return recipient; }
-    public Instant getConsentedAt() { return consentedAt; }
     public Instant getExpiresAt() { return expiresAt; }
     public Instant getRevokedAt() { return revokedAt; }
 
