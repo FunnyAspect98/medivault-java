@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${registering} ? 'Create account' : 'Sign in')}"></head>
+<body>
+<div class="auth">
+  <section class="hero">
+    <div class="brand"><img src="/logo.svg" alt="">MediVault</div>
+    <h1>Your health records, in one secure place.</h1>
+    <ul>
+      <li>Keep prescriptions, reports and certificates together</li>
+      <li>Share a document with a doctor, and revoke it any time</li>
+      <li>See who opened your records</li>
+    </ul>
+  </section>
+  <main class="auth-panel">
+    <div class="auth-box">
+      <div class="brand"><img src="/logo.svg" alt="">MediVault</div>
+      <div>
+        <h1 th:text="${registering} ? 'Create your account' : 'Sign in to your vault'"></h1>
+        <p class="muted" th:text="${registering} ? 'Use a password of at least 8 characters.' : 'Access your medical documents.'"></p>
+      </div>
+      <p class="flash bad" role="alert" th:if="${error}" th:text="${error}"></p>
+      <form method="post" th:action="${registering} ? '/register' : '/login'">
+        <label th:if="${registering}">Full name
+          <input name="name" required maxlength="100" autocomplete="name" th:value="${name}">
+        </label>
+        <label>Email address
+          <input name="email" type="email" required maxlength="254" autocomplete="email" th:value="${email}">
+        </label>
+        <label>Password
+          <input name="password" type="password" required minlength="8" maxlength="72"
+                 th:autocomplete="${registering} ? 'new-password' : 'current-password'">
+        </label>
+        <label th:if="${registering}">Confirm password
+          <input name="confirm" type="password" required maxlength="72" autocomplete="new-password">
+        </label>
+        <button th:text="${registering} ? 'Create account' : 'Sign in'"></button>
+      </form>
+      <p class="muted" th:if="${registering}">Already have an account? <a href="/login">Sign in</a></p>
+      <p class="muted" th:unless="${registering}">New to MediVault? <a href="/register">Create account</a></p>
+    </div>
+  </main>
+</div>
+</body>
+</html>

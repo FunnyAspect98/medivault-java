@@ -9,20 +9,23 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-// Adds security headers to every response.
+// Adds security headers to every response. The site uses no scripts, so none are allowed.
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        String path = request.getRequestURI();
         response.setHeader("X-Content-Type-Options", "nosniff");
-        response.setHeader("X-Frame-Options", "DENY");
+        response.setHeader("X-Frame-Options", "SAMEORIGIN");
         response.setHeader("Referrer-Policy", "no-referrer");
-        response.setHeader("Content-Security-Policy",
-                "default-src 'self'; img-src 'self' blob: data:; frame-src blob:; object-src 'none'; "
-                        + "base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-        if (request.getRequestURI().startsWith("/api/")) {
+        // The browser's own PDF viewer needs a looser policy on the file itself.
+        response.setHeader("Content-Security-Policy", path.endsWith("/view")
+                ? "frame-ancestors 'self'"
+                : "default-src 'self'; script-src 'none'; object-src 'none'; base-uri 'none'; "
+                        + "form-action 'self'; frame-ancestors 'self'");
+        if (!path.endsWith(".css") && !path.endsWith(".svg")) {
             response.setHeader("Cache-Control", "no-store");
         }
         chain.doFilter(request, response);

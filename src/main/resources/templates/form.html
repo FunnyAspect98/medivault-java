@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Upload a new document, or edit the details of one (when "id" is set). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${id == null} ? 'Upload document' : 'Edit document')}"></head>
+<body>
+<div th:replace="~{layout :: page(${id == null ? 'upload' : 'documents'}, ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head">
+      <div>
+        <h1 th:text="${id == null} ? 'Upload document' : 'Edit document'"></h1>
+        <p class="muted" th:text="${id == null} ? 'Add a record to your private vault.' : 'The stored file stays unchanged.'"></p>
+      </div>
+    </div>
+    <div class="card">
+      <form method="post" th:action="${id == null} ? '/upload' : |/documents/${id}/edit|"
+            th:attr="enctype=${id == null ? 'multipart/form-data' : null}">
+        <label class="drop" th:if="${id == null}">Choose a file, or drop it on the box below
+          <span class="muted small">PDF, JPG or PNG, up to 10 MB</span>
+          <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
+        </label>
+        <div class="grid2">
+          <label>Document title
+            <input name="title" required maxlength="200" th:value="${title}">
+          </label>
+          <label>Category
+            <select name="category" required>
+              <option value="">Select a category</option>
+              <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == category}"></option>
+            </select>
+          </label>
+          <label>Hospital or doctor (optional)
+            <input name="provider" maxlength="200" th:value="${provider}">
+          </label>
+          <label>Document date
+            <input name="documentDate" type="date" required th:max="${@fmt.today()}" th:value="${documentDate}">
+          </label>
+          <label class="wide">Notes (optional, up to 500 characters)
+            <textarea name="notes" maxlength="500" th:text="${notes}"></textarea>
+          </label>
+        </div>
+        <div class="actions">
+          <button th:text="${id == null} ? 'Upload document' : 'Save changes'"></button>
+          <a class="button secondary" th:href="${id == null} ? '/documents' : |/documents/${id}|">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

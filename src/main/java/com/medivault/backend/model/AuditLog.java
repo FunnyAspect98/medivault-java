@@ -43,7 +43,6 @@ public class AuditLog {
     public User getActor() { return actor; }
     public Document getDocument() { return document; }
     public Long getActorId() { return actor == null ? null : actor.getId(); }
-    public Long getDocumentId() { return document == null ? null : document.getId(); }
     public Instant getOccurredAt() { return occurredAt; }
     public String getDetails() { return details; }
 }

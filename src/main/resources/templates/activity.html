@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Activity')}"></head>
+<body>
+<div th:replace="~{layout :: page('activity', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head">
+      <div><h1>Activity</h1><p class="muted">Your actions and access to your documents (latest 100).</p></div>
+    </div>
+    <div class="list">
+      <article class="card row" th:each="event : ${events}">
+        <div class="info">
+          <strong th:text="${@fmt.action(event.action)}"></strong>
+          <p class="muted small">
+            <span th:text="${event.actorId == me.id ? 'You' : (event.actor == null ? 'Unknown' : event.actor.name)}"></span>
+            <span th:if="${event.document != null}" th:text="|· ${event.document.title}|"></span>
+          </p>
+        </div>
+        <span class="muted small" th:text="${@fmt.time(event.occurredAt)}"></span>
+      </article>
+    </div>
+    <div class="card empty" th:if="${events.isEmpty()}"><p class="muted">Nothing has happened yet.</p></div>
+  </th:block>
+</div>
+</body>
+</html>

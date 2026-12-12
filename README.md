@@ -11,14 +11,15 @@ A website to store medical documents and share them with a doctor.
 - Activity history of who opened your documents
 - Admin page to approve doctors
 - A small FHIR-style API (`/api/fhir`)
+- No JavaScript: every page is made on the server
 
 ## Built with
 
 | Part | Technology |
 |---|---|
-| Frontend | HTML, CSS, JavaScript |
-| Backend | Java 25, Spring Boot |
-| Database | MySQL (TiDB Cloud when online) |
+| Frontend | HTML, CSS |
+| Backend | Java 25, Spring Boot, Thymeleaf |
+| Database | SQL: MySQL (TiDB Cloud when online) |
 
 ## Run on your computer
 
@@ -56,7 +57,9 @@ See [HOSTING.md](HOSTING.md).
 | Path | Contents |
 |---|---|
 | `src/main/java` | Java backend |
-| `src/main/resources/static` | Web pages |
+| `src/main/resources/templates` | HTML pages |
+| `src/main/resources/static` | CSS and logo |
+| `src/main/resources/schema.sql` | SQL tables |
 | `src/test` | Tests |
 
 ## Limitations

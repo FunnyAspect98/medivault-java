@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Shared documents')}"></head>
+<body>
+<div th:replace="~{layout :: page('shared', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head" th:with="doctor=${me.role.name() == 'DOCTOR'}">
+      <div>
+        <h1 th:text="${doctor} ? 'Shared with me' : 'Shared documents'"></h1>
+        <p class="muted" th:text="${doctor} ? 'Documents patients have chosen to share with you.' : 'Who can currently see your records.'"></p>
+      </div>
+    </div>
+    <div class="list" th:with="doctor=${me.role.name() == 'DOCTOR'}">
+      <article class="card row" th:each="share : ${shares}">
+        <div class="info">
+          <strong th:text="${share.document.title}"></strong>
+          <p class="muted small" th:text="|${share.document.filename} · ${doctor ? 'from ' + share.patient.email : 'to ' + share.recipient.email}|"></p>
+          <span class="badge ok" th:text="${share.expiresAt == null ? 'No end date' : 'Until ' + @fmt.time(share.expiresAt)}"></span>
+        </div>
+        <div class="actions" th:if="${doctor}">
+          <a class="button secondary" th:href="@{/shares/{id}(id=${share.id})}">View</a>
+          <a class="button secondary" th:href="@{/shares/{id}/download(id=${share.id})}">Download</a>
+        </div>
+        <details th:unless="${doctor}">
+          <summary class="button secondary">Revoke</summary>
+          <form method="post" th:action="@{/shares/{id}/revoke(id=${share.id})}">
+            <button class="danger">Revoke access</button>
+          </form>
+        </details>
+      </article>
+    </div>
+    <div class="card empty" th:if="${shares.isEmpty()}"><p class="muted">No active shares.</p></div>
+  </th:block>
+</div>
+</body>
+</html>

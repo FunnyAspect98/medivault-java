@@ -1,0 +1,57 @@
+<!doctype html>
+<!-- Shared parts: page frame, document row and the document form fields. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="|${title} - MediVault|">MediVault</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+<div th:fragment="page(active, content)" class="shell">
+  <header class="sidebar">
+    <div class="brand"><img src="/logo.svg" alt="">MediVault</div>
+    <nav aria-label="Main">
+      <a href="/" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Dashboard</a>
+      <a href="/documents" th:attr="aria-current=${active == 'documents' ? 'page' : null}">My documents</a>
+      <a href="/upload" th:attr="aria-current=${active == 'upload' ? 'page' : null}">Upload</a>
+      <a href="/shared" th:attr="aria-current=${active == 'shared' ? 'page' : null}"
+         th:text="${me.role.name() == 'DOCTOR' ? 'Shared with me' : 'Shared'}">Shared</a>
+      <a href="/activity" th:attr="aria-current=${active == 'activity' ? 'page' : null}">Activity</a>
+      <a href="/users" th:if="${me.role.name() == 'ADMINISTRATOR'}"
+         th:attr="aria-current=${active == 'users' ? 'page' : null}">Users</a>
+      <a href="/profile" th:attr="aria-current=${active == 'profile' ? 'page' : null}">Profile</a>
+    </nav>
+    <div class="who">
+      <div class="identity"><strong th:text="${me.name}"></strong><p class="muted small" th:text="${me.email}"></p></div>
+      <form method="post" action="/logout"><button class="secondary">Log out</button></form>
+    </div>
+  </header>
+  <main>
+    <p class="flash" role="status" th:if="${notice}" th:text="${notice}"></p>
+    <p class="flash bad" role="alert" th:if="${error}" th:text="${error}"></p>
+    <th:block th:replace="${content}"></th:block>
+  </main>
+</div>
+
+<article th:fragment="row(doc)" class="card row">
+  <div class="info">
+    <a th:href="@{/documents/{id}(id=${doc.id})}"><strong th:text="${doc.title}"></strong></a>
+    <p class="muted small">
+      <span th:text="${@fmt.date(doc.documentDate)}"></span>
+      <span th:if="${!#strings.isEmpty(doc.provider)}" th:text="|· ${doc.provider}|"></span>
+      <span th:text="|· ${@fmt.type(doc.contentType)} · ${@fmt.size(doc.fileSize)}|"></span>
+    </p>
+    <span class="badge" th:text="${doc.category}"></span>
+  </div>
+  <div class="actions">
+    <a class="button secondary" th:href="@{/documents/{id}(id=${doc.id})}">View</a>
+    <a class="button secondary" th:href="@{/documents/{id}/download(id=${doc.id})}">Download</a>
+    <a class="button secondary" th:href="@{/documents/{id}(id=${doc.id}) + '#share'}">Share</a>
+  </div>
+</article>
+</body>
+</html>

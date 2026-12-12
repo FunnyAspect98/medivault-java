@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- A doctor viewing one shared file. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${share.document.title})}"></head>
+<body>
+<div th:replace="~{layout :: page('shared', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head">
+      <div><h1 th:text="${share.document.title}"></h1><p class="muted" th:text="|Shared by ${share.patient.email}|"></p></div>
+      <div class="actions">
+        <a class="button secondary" th:href="@{/shares/{id}/download(id=${share.id})}">Download</a>
+        <a class="button secondary" href="/shared">Close</a>
+      </div>
+    </div>
+    <section class="card preview">
+      <img th:if="${share.document.contentType != null and share.document.contentType.startsWith('image/')}"
+           th:src="@{/shares/{id}/view(id=${share.id})}" th:alt="${share.document.filename}">
+      <iframe th:unless="${share.document.contentType != null and share.document.contentType.startsWith('image/')}"
+              th:src="@{/shares/{id}/view(id=${share.id})}" th:title="${share.document.filename}"></iframe>
+    </section>
+  </th:block>
+</div>
+</body>
+</html>

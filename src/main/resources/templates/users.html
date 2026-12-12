@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Users')}"></head>
+<body>
+<div th:replace="~{layout :: page('users', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head">
+      <div><h1>Users</h1><p class="muted">Verify a doctor's identity before approving.</p></div>
+    </div>
+    <div class="list">
+      <article class="card row" th:each="person : ${users}">
+        <div class="info"><strong th:text="${person.name}"></strong><p class="muted small" th:text="${person.email}"></p></div>
+        <form class="actions" method="post" th:action="@{/users/{id}/role(id=${person.id})}">
+          <select name="role" th:aria-label="|Role for ${person.email}|" th:disabled="${person.id == me.id}">
+            <option th:each="role : ${roles}" th:value="${role}" th:text="${@fmt.role(role)}" th:selected="${role == person.role}"></option>
+          </select>
+          <button class="secondary" th:disabled="${person.id == me.id}">Change role</button>
+        </form>
+      </article>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

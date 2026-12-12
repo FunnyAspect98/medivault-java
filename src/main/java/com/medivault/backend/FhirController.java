@@ -11,9 +11,10 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
-
 import java.time.Instant;
 import java.util.*;
+import static com.medivault.backend.Web.error;
+import static com.medivault.backend.Web.userId;
 
 @RestController
 @RequestMapping("/api/fhir")
@@ -64,12 +65,7 @@ public class FhirController {
         Document document = accessibleDocument(id, current);
         if (current == null) return error(HttpStatus.UNAUTHORIZED, "Please sign in.");
         if (document == null) return error(HttpStatus.NOT_FOUND, "Document not found.");
-        byte[] data;
-        try {
-            data = fileStore.read(document.getFilePath());
-        } catch (java.io.IOException exception) {
-            data = null;
-        }
+        byte[] data = Web.read(fileStore, document);
         if (data == null) return error(HttpStatus.NOT_FOUND, "Document file not found.");
         try {
             Resource resource = new ByteArrayResource(data);
@@ -89,11 +85,7 @@ public class FhirController {
     }
 
     private User currentUser(HttpSession session) {
-        Object value = session.getAttribute("userId");
-        return value instanceof Long id ? userRepository.findById(id).orElse(null) : null;
-    }
-
-    private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message));
+        Long id = userId(session);
+        return id == null ? null : userRepository.findById(id).orElse(null);
     }
 }

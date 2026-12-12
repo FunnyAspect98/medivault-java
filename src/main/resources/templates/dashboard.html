@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Dashboard')}"></head>
+<body>
+<div th:replace="~{layout :: page('dashboard', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head">
+      <div><h1 th:text="|Hello, ${me.name}|"></h1><p class="muted" th:text="${@fmt.date(@fmt.today())}"></p></div>
+      <a class="button" href="/upload">Upload document</a>
+    </div>
+    <div class="stats">
+      <div class="card stat"><strong th:text="${total}"></strong><span class="muted">Total documents</span></div>
+      <div class="card stat"><strong th:text="${prescriptions}"></strong><span class="muted">Prescriptions</span></div>
+      <div class="card stat"><strong th:text="${labReports}"></strong><span class="muted">Lab reports</span></div>
+      <div class="card stat"><strong th:text="${vaccinations}"></strong><span class="muted">Vaccinations</span></div>
+    </div>
+    <h2>Recently uploaded</h2>
+    <div class="list" th:if="${!documents.isEmpty()}">
+      <th:block th:each="doc : ${documents}"><article th:replace="~{layout :: row(${doc})}"></article></th:block>
+    </div>
+    <div class="card empty" th:if="${documents.isEmpty()}">
+      <p class="muted">Your vault is empty. Upload your first medical document.</p>
+      <a class="button" href="/upload">Upload document</a>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>
