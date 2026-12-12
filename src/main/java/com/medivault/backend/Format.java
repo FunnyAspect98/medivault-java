@@ -1,0 +1,72 @@
+package com.medivault.backend;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+// Turns stored values into readable text. Pages use it as @fmt.
+@Component("fmt")
+public class Format {
+
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH);
+    private static final List<String> CATEGORIES = List.of("Prescriptions", "Lab Reports", "Medical Certificates",
+            "Discharge Summaries", "Scan and Imaging Reports", "Vaccination Records", "Other Documents");
+    private static final Map<String, String> ACTIONS = Map.of(
+            "DOCUMENT_UPLOADED", "Uploaded", "DOCUMENT_DOWNLOADED", "Opened or downloaded",
+            "DOCUMENT_DELETED", "Deleted", "SHARE_GRANTED", "Access granted", "SHARE_REVOKED", "Access revoked",
+            "SHARE_DOWNLOADED", "Shared file opened", "ROLE_CHANGED", "Role changed");
+
+    private final ZoneId zone;
+
+    public Format(@Value("${medivault.time-zone:Asia/Kolkata}") String zone) {
+        this.zone = ZoneId.of(zone);
+    }
+
+    public List<String> categories() { return CATEGORIES; }
+
+    public LocalDate today() { return LocalDate.now(zone); }
+
+    // Default end of a new share, in the form a date and time box expects.
+    public String nextWeek() {
+        return LocalDateTime.now(zone).plusDays(7).truncatedTo(ChronoUnit.MINUTES).toString();
+    }
+
+    // Reads the value of a date and time box.
+    public Instant instant(String localDateTime) {
+        return LocalDateTime.parse(localDateTime).atZone(zone).toInstant();
+    }
+
+    public String date(LocalDate value) { return DATE.format(value); }
+
+    public String day(Instant value) { return DATE.format(value.atZone(zone)); }
+
+    public String time(Instant value) { return TIME.format(value.atZone(zone)); }
+
+    public String size(Long bytes) {
+        long value = bytes == null ? 0 : bytes;
+        return value >= 1024 * 1024
+                ? String.format(Locale.ROOT, "%.1f MB", value / 1048576.0)
+                : Math.max(1, Math.round(value / 1024.0)) + " KB";
+    }
+
+    public String type(String contentType) {
+        return contentType == null ? "FILE" : contentType.substring(contentType.indexOf('/') + 1).toUpperCase(Locale.ROOT);
+    }
+
+    public String action(String action) { return ACTIONS.getOrDefault(action, action); }
+
+    public String role(Object role) {
+        String name = role.toString();
+        return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
+    }
+}

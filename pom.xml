@@ -14,7 +14,7 @@
     <artifactId>medivault-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>medivault-backend</name>
-    <description>Backend foundation for the MediVault frontend</description>
+    <description>MediVault: a medical document locker</description>
 
     <properties>
         <java.version>25</java.version>
@@ -24,6 +24,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

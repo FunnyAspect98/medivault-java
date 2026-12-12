@@ -34,8 +34,6 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .secondary:hover { background: var(--brand-soft); }
 .danger, .danger:hover { background: var(--danger); color: var(--on-brand); }
 .danger:hover { filter: brightness(.92); }
-.link, .link:hover { min-height: 0; padding: 0; background: none; color: var(--brand); }
-.link:hover { text-decoration: underline; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 label { display: grid; gap: .35rem; font-weight: 600; font-size: .9rem; }
@@ -45,8 +43,6 @@ input, select, textarea {
 }
 textarea { min-height: 100px; resize: vertical; }
 form { display: grid; gap: 1rem; }
-.form-error { color: var(--danger); font-size: .9rem; }
-.form-error:empty { display: none; }
 
 .auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; }
 .hero { display: flex; flex-direction: column; justify-content: center; gap: 1.25rem; padding: 4rem; background: linear-gradient(150deg, #0b1f4d, #1d4ed8); color: #fff; }
@@ -73,7 +69,7 @@ main { width: 100%; max-width: 1100px; padding: 2rem; display: grid; grid-templa
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.25rem; box-shadow: var(--shadow); min-width: 0; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
 .stat strong { display: block; font-size: 1.8rem; }
-.toolbar { display: grid; grid-template-columns: 1fr 220px 170px; gap: .75rem; }
+.toolbar { display: grid; grid-template-columns: 1fr 220px 170px auto; gap: .75rem; }
 .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
 .row > .info { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
@@ -82,9 +78,6 @@ main { width: 100%; max-width: 1100px; padding: 2rem; display: grid; grid-templa
 .badge.ok { background: var(--ok-soft); color: var(--ok); }
 .empty { text-align: center; padding: 3rem 1rem; border-style: dashed; display: grid; gap: .75rem; justify-items: center; }
 
-.drop { display: grid; gap: .5rem; justify-items: center; padding: 2rem 1rem; border: 2px dashed var(--line); border-radius: 12px; text-align: center; cursor: pointer; }
-.drop.over, .drop:hover { border-color: var(--brand); background: var(--brand-soft); }
-.drop input { max-width: 320px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .wide { grid-column: 1 / -1; }
 
@@ -96,12 +89,6 @@ dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .6rem 1rem;
 dt { color: var(--muted); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
 
-dialog { width: min(92vw, 440px); padding: 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); }
-dialog.large { width: min(94vw, 900px); }
-dialog::backdrop { background: rgb(5 10 20 / .6); }
-dialog > * + * { margin-top: 1rem; }
-#toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 5; max-width: min(90vw, 380px); padding: .8rem 1.1rem; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; }
-#toast:empty { display: none; }
 
 @media (max-width: 880px) {
   .auth, .shell, .detail { grid-template-columns: minmax(0, 1fr); }
@@ -114,5 +101,14 @@ dialog > * + * { margin-top: 1rem; }
   main { padding: 1rem; }
   .toolbar, .grid2 { grid-template-columns: minmax(0, 1fr); }
 }
-.auth-box .actions button { flex: 1; }
 .sidebar nav { scrollbar-width: none; }
+
+.flash { padding: .8rem 1rem; border-radius: 10px; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+.flash.bad { background: var(--surface); border: 1px solid var(--danger); color: var(--danger); }
+.drop { padding: 1.5rem 1rem; border: 2px dashed var(--line); border-radius: 12px; justify-items: center; text-align: center; }
+.drop input { max-width: 340px; min-height: 90px; }
+summary { cursor: pointer; font-weight: 600; }
+details form { margin-top: .75rem; }
+.danger-text { color: var(--danger); }
+.card form + form, .card h2 { margin-bottom: .75rem; }
+main form.actions { display: flex; }

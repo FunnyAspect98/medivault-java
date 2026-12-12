@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${document.title})}"></head>
+<body>
+<div th:replace="~{layout :: page('documents', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head">
+      <div><h1 th:text="${document.title}"></h1><p class="muted">Document details</p></div>
+      <div class="actions">
+        <a class="button secondary" th:href="@{/documents/{id}/download(id=${document.id})}">Download</a>
+        <a class="button secondary" th:href="@{/documents/{id}/edit(id=${document.id})}">Edit</a>
+      </div>
+    </div>
+    <div class="detail">
+      <section class="card preview">
+        <img th:if="${document.contentType != null and document.contentType.startsWith('image/')}"
+             th:src="@{/documents/{id}/view(id=${document.id})}" th:alt="${document.filename}">
+        <iframe th:unless="${document.contentType != null and document.contentType.startsWith('image/')}"
+                th:src="@{/documents/{id}/view(id=${document.id})}" th:title="${document.filename}"></iframe>
+      </section>
+      <aside class="list">
+        <div class="card">
+          <dl>
+            <dt>Category</dt><dd th:text="${document.category}"></dd>
+            <dt>Document date</dt><dd th:text="${@fmt.date(document.documentDate)}"></dd>
+            <dt>Uploaded</dt><dd th:text="${@fmt.day(document.uploadTimestamp)}"></dd>
+            <dt>Hospital or doctor</dt><dd th:text="${#strings.isEmpty(document.provider) ? 'Not provided' : document.provider}"></dd>
+            <dt>File</dt><dd th:text="${document.filename}"></dd>
+            <dt>Size</dt><dd th:text="${@fmt.size(document.fileSize)}"></dd>
+          </dl>
+        </div>
+        <div class="card"><h2>Notes</h2><p class="muted" th:text="${#strings.isEmpty(document.notes) ? 'No notes.' : document.notes}"></p></div>
+        <div class="card" id="share">
+          <h2>Share with a doctor</h2>
+          <form method="post" th:action="@{/documents/{id}/share(id=${document.id})}">
+            <label>Doctor's email address<input name="email" type="email" required></label>
+            <label>Access ends (clear for no end date)<input name="expires" type="datetime-local" th:value="${@fmt.nextWeek()}"></label>
+            <button>Share</button>
+          </form>
+        </div>
+        <details class="card">
+          <summary class="danger-text">Delete this document</summary>
+          <p class="muted">It and every share of it will be removed permanently.</p>
+          <form method="post" th:action="@{/documents/{id}/delete(id=${document.id})}">
+            <button class="danger">Delete permanently</button>
+          </form>
+        </details>
+      </aside>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

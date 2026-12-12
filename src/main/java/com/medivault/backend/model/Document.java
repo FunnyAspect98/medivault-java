@@ -74,54 +74,18 @@ public class Document {
         this.notes = notes;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public User getOwner() {
-        return owner;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public String getFilename() {
-        return filename;
-    }
-
-    public String getFilePath() {
-        return filePath;
-    }
-
-    public LocalDate getDocumentDate() {
-        return documentDate;
-    }
-
-    public Instant getUploadTimestamp() {
-        return uploadTimestamp;
-    }
-
-    public String getProvider() {
-        return provider;
-    }
-
-    public Long getFileSize() {
-        return fileSize;
-    }
-
-    public String getContentType() {
-        return contentType;
-    }
-
-    public String getNotes() {
-        return notes;
-    }
-
+    public Long getId() { return id; }
+    public User getOwner() { return owner; }
+    public String getTitle() { return title; }
+    public String getCategory() { return category; }
+    public String getFilename() { return filename; }
+    public String getFilePath() { return filePath; }
+    public LocalDate getDocumentDate() { return documentDate; }
+    public Instant getUploadTimestamp() { return uploadTimestamp; }
+    public String getProvider() { return provider; }
+    public Long getFileSize() { return fileSize; }
+    public String getContentType() { return contentType; }
+    public String getNotes() { return notes; }
     public void updateMetadata(String title, String category, String provider, LocalDate documentDate, String notes) {
         this.title = title;
         this.category = category;

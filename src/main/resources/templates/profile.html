@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Profile')}"></head>
+<body>
+<div th:replace="~{layout :: page('profile', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head"><div><h1>Profile</h1><p class="muted">Your account details.</p></div></div>
+    <div class="card">
+      <dl>
+        <dt>Name</dt><dd th:text="${me.name}"></dd>
+        <dt>Email</dt><dd th:text="${me.email}"></dd>
+        <dt>Role</dt><dd th:text="${@fmt.role(me.role)}"></dd>
+      </dl>
+    </div>
+    <div class="card list">
+      <h2>Change password</h2>
+      <form method="post" action="/profile/password">
+        <label>Current password<input name="currentPassword" type="password" required maxlength="72" autocomplete="current-password"></label>
+        <label>New password<input name="newPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <label>Confirm new password<input name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <button>Change password</button>
+      </form>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

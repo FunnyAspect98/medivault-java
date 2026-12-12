@@ -44,26 +44,11 @@ public class User {
         this.role = role;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public UserRole getRole() {
-        return role == null ? UserRole.PATIENT : role;
-    }
-
+    public Long getId() { return id; }
+    public String getName() { return name; }
+    public String getEmail() { return email; }
+    public String getPasswordHash() { return passwordHash; }
+    public UserRole getRole() { return role == null ? UserRole.PATIENT : role; }
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
     }

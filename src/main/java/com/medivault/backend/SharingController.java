@@ -1,27 +1,34 @@
 package com.medivault.backend;
 
-import com.medivault.backend.model.*;
+import com.medivault.backend.model.AuditLog;
+import com.medivault.backend.model.Document;
+import com.medivault.backend.model.DocumentShare;
+import com.medivault.backend.model.User;
+import com.medivault.backend.model.UserRole;
 import com.medivault.backend.repository.AuditLogRepository;
-import com.medivault.backend.repository.DocumentShareRepository;
 import com.medivault.backend.repository.DocumentRepository;
+import com.medivault.backend.repository.DocumentShareRepository;
 import com.medivault.backend.repository.UserRepository;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Objects;
 
-@RestController
-@RequestMapping("/api/shares")
+// Sharing documents with doctors.
+@Controller
 public class SharingController {
 
     private final DocumentShareRepository shareRepository;
@@ -29,167 +36,108 @@ public class SharingController {
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
     private final FileStore fileStore;
+    private final Format format;
 
-    @Autowired
     public SharingController(DocumentShareRepository shareRepository, DocumentRepository documentRepository,
                              UserRepository userRepository, AuditLogRepository auditLogRepository,
-                             FileStore fileStore) {
+                             FileStore fileStore, Format format) {
         this.shareRepository = shareRepository;
         this.documentRepository = documentRepository;
         this.userRepository = userRepository;
         this.auditLogRepository = auditLogRepository;
         this.fileStore = fileStore;
+        this.format = format;
     }
 
-    SharingController(DocumentShareRepository shareRepository, DocumentRepository documentRepository,
-                      UserRepository userRepository, AuditLogRepository auditLogRepository, Path storageRoot) {
-        this(shareRepository, documentRepository, userRepository, auditLogRepository,
-                new DiskFileStore(storageRoot));
+    // Doctors see what was shared with them; everyone else sees what they shared.
+    @GetMapping("/shared")
+    public String shared(@RequestAttribute("me") User me, Model model) {
+        List<DocumentShare> shares = me.getRole() == UserRole.DOCTOR
+                ? shareRepository.findAllByRecipientIdOrderByConsentedAtDesc(me.getId())
+                : shareRepository.findAllByPatientIdOrderByConsentedAtDesc(me.getId());
+        model.addAttribute("shares", shares.stream().filter(share -> share.isActive(Instant.now())).toList());
+        return "shared";
     }
 
-    @PostMapping
     @Transactional
-    public ResponseEntity<?> share(@RequestParam Long documentId,
-                                   @RequestParam String recipientEmail,
-                                   @RequestParam(required = false) String expiresAt,
-                                   HttpSession session) {
-        Long patientId = userId(session);
-        if (patientId == null) return unauthorized();
-        Document document = documentRepository.findByIdAndOwnerId(documentId, patientId).orElse(null);
-        User recipient = userRepository.findByEmailIgnoreCase(recipientEmail.trim().toLowerCase(Locale.ROOT)).orElse(null);
-        if (document == null) return documentNotFound();
-        if (recipient == null) return recipientNotFound();
-        if (recipient.getRole() != UserRole.DOCTOR) return forbidden("Records can only be shared with an authorized doctor.");
-
-        Instant expiry;
+    @PostMapping("/documents/{id}/share")
+    public String share(@RequestAttribute("me") User me, @PathVariable Long id, @RequestParam String email,
+                        @RequestParam(defaultValue = "") String expires, RedirectAttributes flash) {
+        Document document = documentRepository.findByIdAndOwnerId(id, me.getId())
+                .orElseThrow(() -> Web.notFound("Document not found."));
+        User doctor = userRepository.findByEmailIgnoreCase(email.trim().toLowerCase(Locale.ROOT)).orElse(null);
+        Instant expiry = null;
+        String problem = null;
         try {
-            expiry = expiresAt == null || expiresAt.isBlank() ? null : Instant.parse(expiresAt);
-        } catch (Exception exception) {
-            return badRequest("Expiration must be an ISO-8601 timestamp.");
+            if (!expires.isBlank()) expiry = format.instant(expires);
+        } catch (DateTimeParseException exception) {
+            problem = "Enter a valid date and time, or leave it blank.";
         }
-        if (expiry != null && !expiry.isAfter(Instant.now())) {
-            return badRequest("Expiration must be in the future.");
+        if (doctor == null) {
+            problem = "No user exists with that email.";
+        } else if (doctor.getRole() != UserRole.DOCTOR) {
+            problem = "Records can only be shared with an authorized doctor.";
+        } else if (Objects.equals(doctor.getId(), me.getId())) {
+            problem = "You cannot share a document with yourself.";
+        } else if (expiry != null && !expiry.isAfter(Instant.now())) {
+            problem = "Choose a future date and time.";
         }
-        User patient = document.getOwner();
-        if (java.util.Objects.equals(recipient.getId(), patientId) && recipient.getId() != null) {
-            return badRequest("You cannot share a document with yourself.");
+        if (problem != null) {
+            flash.addFlashAttribute("error", problem);
+            return "redirect:/documents/" + id;
         }
         // Sharing again cancels the old share first.
-        if (recipient.getId() != null) {
-            shareRepository.findAllByDocumentIdAndRecipientIdAndRevokedAtIsNull(documentId, recipient.getId())
-                    .forEach(previous -> previous.revoke(Instant.now()));
-        }
-        DocumentShare share = shareRepository.save(
-                new DocumentShare(document, patient, recipient, Instant.now(), expiry));
-        auditLogRepository.save(new AuditLog("SHARE_GRANTED", patient, document, Instant.now(),
+        shareRepository.findAllByDocumentIdAndRecipientIdAndRevokedAtIsNull(id, doctor.getId())
+                .forEach(previous -> previous.revoke(Instant.now()));
+        shareRepository.save(new DocumentShare(document, me, doctor, Instant.now(), expiry));
+        auditLogRepository.save(new AuditLog("SHARE_GRANTED", me, document, Instant.now(),
                 "Shared with authorized doctor."));
-        return ResponseEntity.status(HttpStatus.CREATED).body(ShareResponse.from(share));
+        flash.addFlashAttribute("notice", "Document shared with the doctor.");
+        return "redirect:/documents/" + id;
     }
 
-    @GetMapping("/incoming")
-    public ResponseEntity<?> incoming(HttpSession session) {
-        Long recipientId = userId(session);
-        if (recipientId == null) return unauthorized();
-        List<ShareResponse> shares = shareRepository.findAllByRecipientIdOrderByConsentedAtDesc(recipientId)
-                .stream().filter(share -> share.isActive(Instant.now())).map(ShareResponse::from).toList();
-        return ResponseEntity.ok(shares);
-    }
-
-    @GetMapping("/outgoing")
-    public ResponseEntity<?> outgoing(HttpSession session) {
-        Long patientId = userId(session);
-        if (patientId == null) return unauthorized();
-        return ResponseEntity.ok(shareRepository.findAllByPatientIdOrderByConsentedAtDesc(patientId)
-                .stream().filter(share -> share.isActive(Instant.now())).map(ShareResponse::from).toList());
-    }
-
-    @DeleteMapping("/{id}")
     @Transactional
-    public ResponseEntity<?> revoke(@PathVariable Long id, HttpSession session) {
-        Long patientId = userId(session);
-        if (patientId == null) return unauthorized();
-        DocumentShare share = shareRepository.findByIdAndPatientId(id, patientId).orElse(null);
-        if (share == null) return notFound();
+    @PostMapping("/shares/{id}/revoke")
+    public String revoke(@RequestAttribute("me") User me, @PathVariable Long id, RedirectAttributes flash) {
+        DocumentShare share = shareRepository.findByIdAndPatientId(id, me.getId())
+                .orElseThrow(() -> Web.notFound("Shared document not found."));
         share.revoke(Instant.now());
         shareRepository.save(share);
-        auditLogRepository.save(new AuditLog("SHARE_REVOKED", share.getPatient(), share.getDocument(), Instant.now(),
+        auditLogRepository.save(new AuditLog("SHARE_REVOKED", me, share.getDocument(), Instant.now(),
                 "Patient revoked document access."));
-        return ResponseEntity.noContent().build();
+        flash.addFlashAttribute("notice", "Access revoked.");
+        return "redirect:/shared";
     }
 
-    @GetMapping("/{id}/download")
-    public ResponseEntity<?> download(@PathVariable Long id, HttpSession session) {
-        Long recipientId = userId(session);
-        if (recipientId == null) return unauthorized();
-        DocumentShare share = shareRepository.findById(id).orElse(null);
-        if (share == null || !share.isActive(Instant.now())
-                || !java.util.Objects.equals(share.getRecipient().getId(), recipientId)) {
-            return notFound();
-        }
-        Document document = share.getDocument();
-        byte[] data;
-        try {
-            data = fileStore.read(document.getFilePath());
-        } catch (java.io.IOException exception) {
-            data = null;
-        }
-        if (data == null) return notFound();
-        auditLogRepository.save(new AuditLog("SHARE_DOWNLOADED", share.getRecipient(), document, Instant.now(),
-                "Downloaded through active patient consent."));
-        try {
-            Resource resource = new ByteArrayResource(data);
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(document.getContentType() == null
-                            ? MediaType.APPLICATION_OCTET_STREAM_VALUE : document.getContentType()))
-                    .header(HttpHeaders.CONTENT_DISPOSITION,
-                            ContentDisposition.attachment().filename(document.getFilename()).build().toString())
-                    .body(resource);
-        } catch (IllegalArgumentException exception) {
-            return notFound();
-        }
+    @GetMapping("/shares/{id}")
+    public String show(@RequestAttribute("me") User me, @PathVariable Long id, Model model) {
+        model.addAttribute("share", received(id, me));
+        return "share";
     }
 
-    private static Long userId(HttpSession session) {
-        Object value = session.getAttribute("userId");
-        return value instanceof Long ? (Long) value : null;
+    @GetMapping("/shares/{id}/download")
+    public ResponseEntity<Resource> download(@RequestAttribute("me") User me, @PathVariable Long id) {
+        return send(received(id, me), false);
     }
 
-    private static ResponseEntity<Map<String, String>> unauthorized() {
-        return error(HttpStatus.UNAUTHORIZED, "Please sign in.");
+    @GetMapping("/shares/{id}/view")
+    public ResponseEntity<Resource> view(@RequestAttribute("me") User me, @PathVariable Long id) {
+        return send(received(id, me), true);
     }
 
-    private static ResponseEntity<Map<String, String>> notFound() {
-        return error(HttpStatus.NOT_FOUND, "Shared document not found.");
+    // Only the doctor it was shared with, and only while the share is active.
+    private DocumentShare received(Long id, User me) {
+        return shareRepository.findById(id)
+                .filter(share -> share.isActive(Instant.now())
+                        && Objects.equals(share.getRecipient().getId(), me.getId()))
+                .orElseThrow(() -> Web.notFound("Shared document not found."));
     }
 
-    private static ResponseEntity<Map<String, String>> documentNotFound() {
-        return error(HttpStatus.NOT_FOUND, "Document not found or it does not belong to you.");
-    }
-
-    private static ResponseEntity<Map<String, String>> recipientNotFound() {
-        return error(HttpStatus.NOT_FOUND, "No user exists with that recipient email.");
-    }
-
-    private static ResponseEntity<Map<String, String>> forbidden(String message) {
-        return error(HttpStatus.FORBIDDEN, message);
-    }
-
-    private static ResponseEntity<Map<String, String>> badRequest(String message) {
-        return error(HttpStatus.BAD_REQUEST, message);
-    }
-
-    private static ResponseEntity<Map<String, String>> error(HttpStatus status, String message) {
-        return ResponseEntity.status(status).body(Map.of("message", message));
-    }
-
-    public record ShareResponse(Long id, Long documentId, String title, String filename, String patientEmail,
-                                String recipientEmail,
-                                String expiresAt, String consentedAt) {
-        static ShareResponse from(DocumentShare share) {
-            return new ShareResponse(share.getId(), share.getDocument().getId(), share.getDocument().getTitle(),
-                    share.getDocument().getFilename(), share.getPatient().getEmail(), share.getRecipient().getEmail(),
-                    share.getExpiresAt() == null ? null : share.getExpiresAt().toString(),
-                    share.getConsentedAt().toString());
-        }
+    private ResponseEntity<Resource> send(DocumentShare share, boolean inline) {
+        byte[] data = Web.read(fileStore, share.getDocument());
+        if (data == null) throw Web.notFound("Shared document not found.");
+        auditLogRepository.save(new AuditLog("SHARE_DOWNLOADED", share.getRecipient(), share.getDocument(),
+                Instant.now(), "Downloaded through active patient consent."));
+        return Web.file(share.getDocument(), data, inline);
     }
 }
