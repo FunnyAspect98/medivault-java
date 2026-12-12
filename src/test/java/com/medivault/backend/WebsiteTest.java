@@ -121,6 +121,12 @@ class WebsiteTest {
     }
 
     @Test
+    void demoAccountsCanSignIn() throws Exception {
+        signIn("patient@demo.test", "test-only-demo-password").andExpect(redirectedUrl("/"));
+        signIn("doctor@demo.test", "test-only-demo-password").andExpect(redirectedUrl("/"));
+    }
+
+    @Test
     void sharingWithDoctorsAndAdminApproval() throws Exception {
         MockHttpSession patient = register("Pat", "pat@example.test");
         MockHttpSession doctor = register("Doc", "doc@example.test");
