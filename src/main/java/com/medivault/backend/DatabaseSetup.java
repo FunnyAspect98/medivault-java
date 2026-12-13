@@ -66,7 +66,8 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
         if (hasColumn("users", "user_id")) {
             addColumn("phone", "VARCHAR(20)");
             addColumn("status", "VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'");
-            addColumn("created_at", "DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)");
+            addColumn("created_at", "DATETIME(6)");
+            jdbc.update("UPDATE users SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL");
             jdbc.update("UPDATE users SET role = 'PATIENT' WHERE role IS NULL");
         }
     }
