@@ -11,7 +11,7 @@ import java.io.IOException;
 
 // Adds security headers to every response. The site uses no scripts, so none are allowed.
 @Component
-public class SecurityFilter extends OncePerRequestFilter {
+public class SecurityHeadersFilter extends OncePerRequestFilter {
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

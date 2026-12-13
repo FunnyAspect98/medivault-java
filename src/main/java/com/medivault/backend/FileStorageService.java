@@ -11,13 +11,13 @@ import java.util.List;
 
 // Saves uploaded files in the database, split into small parts.
 @Component
-public class FileStore {
+public class FileStorageService {
 
     private static final int CHUNK_SIZE = 1024 * 1024;
 
     private final FileChunkRepository repository;
 
-    public FileStore(FileChunkRepository repository) {
+    public FileStorageService(FileChunkRepository repository) {
         this.repository = repository;
     }
 

@@ -42,11 +42,11 @@ public class DocumentController {
     private final DocumentRepository documentRepository;
     private final AuditLogRepository auditLogRepository;
     private final DocumentShareRepository shareRepository;
-    private final FileStore fileStore;
-    private final Format format;
+    private final FileStorageService fileStore;
+    private final DisplayFormat format;
 
     public DocumentController(DocumentRepository documentRepository, AuditLogRepository auditLogRepository,
-                              DocumentShareRepository shareRepository, FileStore fileStore, Format format) {
+                              DocumentShareRepository shareRepository, FileStorageService fileStore, DisplayFormat format) {
         this.documentRepository = documentRepository;
         this.auditLogRepository = auditLogRepository;
         this.shareRepository = shareRepository;
@@ -180,9 +180,9 @@ public class DocumentController {
 
     private ResponseEntity<Resource> send(Document document, User me, boolean inline) {
         byte[] data = fileStore.read(document.getFilePath());
-        if (data == null) throw Web.notFound("Document file not found.");
+        if (data == null) throw WebUtils.notFound("Document file not found.");
         audit("DOCUMENT_DOWNLOADED", me, document, "Downloaded by document owner.");
-        return Web.file(document, data, inline);
+        return WebUtils.file(document, data, inline);
     }
 
     private List<Document> owned(User me) {
@@ -191,7 +191,7 @@ public class DocumentController {
 
     private Document find(Long id, User me) {
         return documentRepository.findByIdAndOwnerId(id, me.getId())
-                .orElseThrow(() -> Web.notFound("Document not found."));
+                .orElseThrow(() -> WebUtils.notFound("Document not found."));
     }
 
     private void audit(String action, User actor, Document document, String details) {

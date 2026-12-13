@@ -12,9 +12,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.server.ResponseStatusException;
 
 // Small helpers shared by the controllers.
-final class Web {
+final class WebUtils {
 
-    private Web() {
+    private WebUtils() {
     }
 
     // Gives null if nobody is signed in.

@@ -35,12 +35,12 @@ public class SharingController {
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
-    private final FileStore fileStore;
-    private final Format format;
+    private final FileStorageService fileStore;
+    private final DisplayFormat format;
 
     public SharingController(DocumentShareRepository shareRepository, DocumentRepository documentRepository,
                              UserRepository userRepository, AuditLogRepository auditLogRepository,
-                             FileStore fileStore, Format format) {
+                             FileStorageService fileStore, DisplayFormat format) {
         this.shareRepository = shareRepository;
         this.documentRepository = documentRepository;
         this.userRepository = userRepository;
@@ -64,7 +64,7 @@ public class SharingController {
     public String share(@RequestAttribute("me") User me, @PathVariable Long id, @RequestParam String email,
                         @RequestParam(defaultValue = "") String expires, RedirectAttributes flash) {
         Document document = documentRepository.findByIdAndOwnerId(id, me.getId())
-                .orElseThrow(() -> Web.notFound("Document not found."));
+                .orElseThrow(() -> WebUtils.notFound("Document not found."));
         User doctor = userRepository.findByEmailIgnoreCase(email.trim().toLowerCase(Locale.ROOT)).orElse(null);
         Instant expiry = null;
         String problem = null;
@@ -100,7 +100,7 @@ public class SharingController {
     @PostMapping("/shares/{id}/revoke")
     public String revoke(@RequestAttribute("me") User me, @PathVariable Long id, RedirectAttributes flash) {
         DocumentShare share = shareRepository.findByIdAndPatientId(id, me.getId())
-                .orElseThrow(() -> Web.notFound("Shared document not found."));
+                .orElseThrow(() -> WebUtils.notFound("Shared document not found."));
         share.revoke(Instant.now());
         shareRepository.save(share);
         auditLogRepository.save(new AuditLog("SHARE_REVOKED", me, share.getDocument(), Instant.now(),
@@ -130,14 +130,14 @@ public class SharingController {
         return shareRepository.findById(id)
                 .filter(share -> share.isActive(Instant.now())
                         && Objects.equals(share.getRecipient().getId(), me.getId()))
-                .orElseThrow(() -> Web.notFound("Shared document not found."));
+                .orElseThrow(() -> WebUtils.notFound("Shared document not found."));
     }
 
     private ResponseEntity<Resource> send(DocumentShare share, boolean inline) {
         byte[] data = fileStore.read(share.getDocument().getFilePath());
-        if (data == null) throw Web.notFound("Shared document not found.");
+        if (data == null) throw WebUtils.notFound("Shared document not found.");
         auditLogRepository.save(new AuditLog("SHARE_DOWNLOADED", share.getRecipient(), share.getDocument(),
                 Instant.now(), "Downloaded through active patient consent."));
-        return Web.file(share.getDocument(), data, inline);
+        return WebUtils.file(share.getDocument(), data, inline);
     }
 }

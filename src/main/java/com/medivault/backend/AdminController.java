@@ -49,7 +49,7 @@ public class AdminController {
     public String setRole(@RequestAttribute("me") User me, @PathVariable Long id, @RequestParam UserRole role,
                           RedirectAttributes flash) {
         requireAdmin(me);
-        User target = userRepository.findById(id).orElseThrow(() -> Web.notFound("User not found."));
+        User target = userRepository.findById(id).orElseThrow(() -> WebUtils.notFound("User not found."));
         if (Objects.equals(me.getId(), id) && role != UserRole.ADMINISTRATOR) {
             flash.addFlashAttribute("error", "You cannot remove your own administrator access.");
             return "redirect:/users";

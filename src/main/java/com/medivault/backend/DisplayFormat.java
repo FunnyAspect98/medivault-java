@@ -15,7 +15,7 @@ import java.util.Map;
 
 // Turns stored values into readable text. Pages use it as @fmt.
 @Component("fmt")
-public class Format {
+public class DisplayFormat {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH);
@@ -28,7 +28,7 @@ public class Format {
 
     private final ZoneId zone;
 
-    public Format(@Value("${medivault.time-zone:Asia/Kolkata}") String zone) {
+    public DisplayFormat(@Value("${medivault.time-zone:Asia/Kolkata}") String zone) {
         this.zone = ZoneId.of(zone);
     }
 

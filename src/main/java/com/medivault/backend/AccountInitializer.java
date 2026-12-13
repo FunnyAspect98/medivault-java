@@ -15,9 +15,9 @@ import java.util.Locale;
 
 // Creates the admin and demo accounts on startup. Demo passwords are reset at every start.
 @Component
-public class AdminSetup implements ApplicationRunner {
+public class AccountInitializer implements ApplicationRunner {
 
-    private static final Logger log = LoggerFactory.getLogger(AdminSetup.class);
+    private static final Logger log = LoggerFactory.getLogger(AccountInitializer.class);
 
     private final UserRepository userRepository;
     private final String email;
@@ -25,7 +25,7 @@ public class AdminSetup implements ApplicationRunner {
     private final String demoPassword;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AdminSetup(UserRepository userRepository,
+    public AccountInitializer(UserRepository userRepository,
                       @Value("${medivault.admin.email:}") String email,
                       @Value("${medivault.admin.password:}") String password,
                       @Value("${medivault.demo.password:}") String demoPassword) {

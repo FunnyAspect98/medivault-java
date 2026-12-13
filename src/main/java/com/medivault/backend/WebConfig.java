@@ -19,11 +19,11 @@ import java.io.IOException;
 // Rules shared by all pages: sign-in is required, and every page knows who is signed in.
 @Configuration
 @ControllerAdvice
-public class Pages implements WebMvcConfigurer {
+public class WebConfig implements WebMvcConfigurer {
 
     private final UserRepository userRepository;
 
-    public Pages(UserRepository userRepository) {
+    public WebConfig(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
@@ -33,7 +33,7 @@ public class Pages implements WebMvcConfigurer {
             @Override
             public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
                     throws IOException {
-                Long id = Web.userId(request.getSession());
+                Long id = WebUtils.userId(request.getSession());
                 User user = id == null ? null : userRepository.findById(id).orElse(null);
                 if (user == null) {
                     response.sendRedirect("/login");

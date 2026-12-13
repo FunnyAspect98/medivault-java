@@ -30,7 +30,7 @@ class WebsiteTest {
     private static final byte[] PDF = "%PDF-1.4 test".getBytes();
 
     @Autowired private MockMvc mvc;
-    @Autowired private AdminSetup setup;
+    @Autowired private AccountInitializer setup;
     @Autowired private UserRepository users;
     @Autowired private DocumentRepository documents;
     @Autowired private DocumentShareRepository shares;
