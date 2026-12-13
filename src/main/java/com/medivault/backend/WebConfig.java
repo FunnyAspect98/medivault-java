@@ -2,7 +2,6 @@ package com.medivault.backend;
 
 import com.medivault.backend.model.User;
 import com.medivault.backend.model.UserRole;
-import com.medivault.backend.repository.NotificationRepository;
 import com.medivault.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -24,11 +23,9 @@ import java.io.IOException;
 public class WebConfig implements WebMvcConfigurer {
 
     private final UserRepository userRepository;
-    private final NotificationRepository notificationRepository;
 
-    public WebConfig(UserRepository userRepository, NotificationRepository notificationRepository) {
+    public WebConfig(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.notificationRepository = notificationRepository;
     }
 
     @Override
@@ -68,18 +65,12 @@ public class WebConfig implements WebMvcConfigurer {
             response.sendRedirect("/doctor");
             return false;
         }
-        request.setAttribute("unread", notificationRepository.countByUserIdAndReadFalse(user.getId()));
         return true;
     }
 
     @ModelAttribute("me")
     public User me(HttpServletRequest request) {
         return (User) request.getAttribute("me");
-    }
-
-    @ModelAttribute("unread")
-    public Object unread(HttpServletRequest request) {
-        return request.getAttribute("unread");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

@@ -84,7 +84,6 @@ class DoctorPortalTest {
         open(doctor, "/doctor").andExpect(content().string(containsString("Shared ECG")));
         open(doctor, "/doctor/records").andExpect(content().string(containsString("Arrhythmia")))
                 .andExpect(content().string(not(containsString("Secret diagnosis"))));
-        open(doctor, "/doctor/notifications").andExpect(content().string(containsString("shared &quot;Shared ECG&quot;")));
         open(doctor, "/shares/" + share + "/view").andExpect(content().bytes(PDF));
         open(doctor, "/shares/" + share + "/download").andExpect(status().isForbidden());
         open(doctor, "/documents/" + secret + "/view").andExpect(redirectedUrl("/doctor"));
@@ -111,7 +110,6 @@ class DoctorPortalTest {
             open(doctor, "/shares/" + second + path).andExpect(status().isNotFound());
         }
         open(doctor, "/doctor/records").andExpect(content().string(not(containsString("Shared ECG"))));
-        open(doctor, "/doctor/notifications").andExpect(content().string(containsString("removed your access")));
         assertEquals(2, shares.count());
         assertNotNull(shares.findAll().get(1).getRevokedAt());
         open(patient, "/access").andExpect(content().string(containsString("Revoked")));
@@ -126,7 +124,7 @@ class DoctorPortalTest {
         // Only the doctor's live pages reload themselves; a reload would wipe a half-filled form.
         open(patient, "/upload").andExpect(content().string(not(containsString("http-equiv"))));
         open(doctor, "/doctor/profile").andExpect(content().string(not(containsString("http-equiv"))));
-        open(doctor, "/doctor/notifications").andExpect(content().string(containsString("http-equiv=\"refresh\"")));
+        open(doctor, "/doctor").andExpect(content().string(containsString("http-equiv=\"refresh\"")));
 
         // Profile changes are saved; role and registration number cannot be posted over.
         submit(doctor, post("/doctor/profile").param("phone", "+91 98765 43210").param("specialization", "Cardiology")
@@ -137,6 +135,29 @@ class DoctorPortalTest {
         assertEquals("New Hospital", updated.getHospital());
         assertEquals("MH/12345", updated.getRegistrationNumber());
         assertEquals("DOCTOR", users.findById(user.getId()).orElseThrow().getRole().name());
+
+        // Fill in the rest of what the website offers, then every column must hold data somewhere.
+        submit(patient, post("/profile/details").param("phone", "91234 56789").param("dateOfBirth", "2005-04-12")
+                .param("gender", "Female").param("bloodGroup", "B+").param("address", "Mumbai")
+                .param("emergencyContactName", "Asha").param("emergencyContactPhone", "98765 00000")
+                .param("emergencyContactRelation", "Mother").param("allergies", "None")
+                .param("medicalHistory", "Asthma"));
+        mvc.perform(multipart("/upload").file(new MockMultipartFile("file", "full.pdf", "application/pdf", PDF))
+                        .param("title", "Full record").param("category", "Lab Reports")
+                        .param("documentDate", "2026-01-15").param("notes", "note").param("diagnosis", "d")
+                        .param("medications", "m").param("labResults", "l").param("doctorId", "" + profile.getId())
+                        .session(patient))
+                .andExpect(status().is3xxRedirection());
+        long full = documents.findAll().stream().mapToLong(d -> d.getId()).max().orElseThrow();
+        open(patient, "/documents/" + full).andExpect(content().string(containsString("Dr Asha Rao")));
+        for (String table : new String[]{"users", "patients", "doctors", "healthrecords", "sharingpermissions",
+                "auditlogs"}) {
+            for (String column : jdbc.queryForList("SELECT column_name FROM information_schema.columns "
+                    + "WHERE table_schema = SCHEMA() AND LOWER(table_name) = ? ORDER BY ordinal_position", String.class, table)) {
+                assertEquals(true, jdbc.queryForObject("SELECT COUNT(`" + column + "`) FROM " + table,
+                        Integer.class) > 0, table + "." + column);
+            }
+        }
 
         for (String action : new String[]{"DOCTOR_REGISTERED", "DOCTOR_LOGIN", "SHARE_GRANTED", "SHARE_REVOKED",
                 "SHARE_VIEWED", "SHARE_DOWNLOADED", "DOCTOR_PROFILE_UPDATED"}) {

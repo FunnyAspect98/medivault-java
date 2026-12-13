@@ -18,6 +18,7 @@
       <h2>Professional details</h2>
       <form method="post" action="/doctor/profile">
         <div class="grid2">
+          <label th:if="${doctor.registrationNumber == null}">Medical registration number<input name="registrationNumber" maxlength="50"></label>
           <label>Phone number<input name="phone" type="tel" required maxlength="20" th:value="${me.phone}"></label>
           <label>Specialization<input name="specialization" required maxlength="100" th:value="${doctor.specialization}"></label>
           <label>Qualification<input name="qualification" required maxlength="100" th:value="${doctor.qualification}"></label>

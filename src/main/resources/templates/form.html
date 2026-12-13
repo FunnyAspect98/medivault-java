@@ -28,20 +28,27 @@
               <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == form?.category}"></option>
             </select>
           </label>
+          <label>Doctor who treated you
+            <select name="doctorId" required>
+              <option value="">Choose a doctor</option>
+              <option th:each="doctor : ${doctors}" th:value="${doctor.id}" th:text="${doctor.user.name}"
+                      th:selected="${doctor.id == form?.doctorId}"></option>
+            </select>
+          </label>
           <label>Document date
             <input name="documentDate" type="date" required th:max="${@fmt.today()}" th:value="${form?.documentDate}">
           </label>
           <label class="wide">Notes (optional, up to 500 characters)
             <textarea name="notes" maxlength="500" th:text="${form?.notes}"></textarea>
           </label>
-          <label class="wide">Diagnosis (optional)
-            <textarea name="diagnosis" maxlength="1000" th:text="${form?.diagnosis}"></textarea>
+          <label class="wide">Diagnosis (write "None" if there is none)
+            <textarea name="diagnosis" required maxlength="1000" th:text="${form?.diagnosis}"></textarea>
           </label>
-          <label>Medications (optional)
-            <textarea name="medications" maxlength="1000" th:text="${form?.medications}"></textarea>
+          <label>Medications (or "None")
+            <textarea name="medications" required maxlength="1000" th:text="${form?.medications}"></textarea>
           </label>
-          <label>Lab results (optional)
-            <textarea name="labResults" maxlength="1000" th:text="${form?.labResults}"></textarea>
+          <label>Lab results (or "None")
+            <textarea name="labResults" required maxlength="1000" th:text="${form?.labResults}"></textarea>
           </label>
         </div>
         <div class="actions">

@@ -2,12 +2,10 @@ package com.medivault.backend;
 
 import com.medivault.backend.model.Doctor;
 import com.medivault.backend.model.DocumentShare;
-import com.medivault.backend.model.Notification;
 import com.medivault.backend.model.User;
 import com.medivault.backend.model.UserRole;
 import com.medivault.backend.repository.DoctorRepository;
 import com.medivault.backend.repository.DocumentShareRepository;
-import com.medivault.backend.repository.NotificationRepository;
 import com.medivault.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -35,19 +33,14 @@ public class DoctorController {
     private final UserRepository userRepository;
     private final DoctorRepository doctorRepository;
     private final DocumentShareRepository shareRepository;
-    private final NotificationRepository notificationRepository;
-    private final SharingService sharing;
     private final AuditTrail audit;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     public DoctorController(UserRepository userRepository, DoctorRepository doctorRepository,
-                            DocumentShareRepository shareRepository, NotificationRepository notificationRepository,
-                            SharingService sharing, AuditTrail audit) {
+                            DocumentShareRepository shareRepository, AuditTrail audit) {
         this.userRepository = userRepository;
         this.doctorRepository = doctorRepository;
         this.shareRepository = shareRepository;
-        this.notificationRepository = notificationRepository;
-        this.sharing = sharing;
         this.audit = audit;
     }
 
@@ -122,7 +115,6 @@ public class DoctorController {
         Instant now = Instant.now();
         List<DocumentShare> all = shareRepository.findAllByDoctorUserIdOrderByGrantedAtDesc(me.getId());
         List<DocumentShare> active = all.stream().filter(share -> share.isActive(now)).toList();
-        sharing.warnAboutExpiry(active);
         model.addAttribute("patientCount", active.stream().map(DocumentShare::getPatientNumber).distinct().count());
         model.addAttribute("recordCount", active.size());
         model.addAttribute("recent", active.stream().limit(5).toList());
@@ -149,20 +141,6 @@ public class DoctorController {
         return "doctor-records";
     }
 
-    @Transactional
-    @GetMapping("/doctor/notifications")
-    public String notifications(@RequestAttribute("me") User me, Model model) {
-        sharing.warnAboutExpiry(shareRepository.findAllByDoctorUserIdOrderByGrantedAtDesc(me.getId()).stream()
-                .filter(share -> share.isActive(Instant.now())).toList());
-        List<Notification> latest = notificationRepository.findTop50ByUserIdOrderByCreatedAtDesc(me.getId());
-        // Remember which were new before marking them as read.
-        model.addAttribute("fresh", latest.stream().filter(note -> !note.isRead()).toList());
-        model.addAttribute("notes", latest);
-        latest.forEach(Notification::markRead);
-        model.addAttribute("unread", 0);
-        return "doctor-notifications";
-    }
-
     @GetMapping("/doctor/profile")
     public String profilePage(@RequestAttribute("me") User me, Model model) {
         model.addAttribute("doctor", profile(me));
@@ -180,11 +158,20 @@ public class DoctorController {
             return "redirect:/doctor/profile";
         }
         Doctor doctor = profile(me);
+        if (doctor.getRegistrationNumber() == null && !form.registrationNumber().isEmpty()) {
+            if (!form.registrationNumber().matches("[A-Z0-9/ -]{4,50}")
+                    || doctorRepository.existsByRegistrationNumberIgnoreCase(form.registrationNumber())) {
+                flash.addFlashAttribute("error", "That registration number is not valid or is already in use.");
+                return "redirect:/doctor/profile";
+            }
+            doctor.addRegistrationNumber(form.registrationNumber());
+        }
         doctor.updateProfile(form.specialization(), form.qualification(), form.hospital(),
                 Integer.valueOf(form.experience()));
-        doctorRepository.save(doctor);
         me.setPhone(form.phone());
         userRepository.save(me);
+        doctor.copyContact(me);
+        doctorRepository.save(doctor);
         audit.record(me, "DOCTOR_PROFILE_UPDATED", "users", me.getId(), null);
         flash.addFlashAttribute("notice", "Profile updated.");
         return "redirect:/doctor/profile";

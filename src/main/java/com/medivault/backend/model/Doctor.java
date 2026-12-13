@@ -15,6 +15,11 @@ public class Doctor {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
+    // Copied from users, so this table can be read on its own.
+    private String name;
+    private String email;
+    private String phone;
+
     private String specialization;
     private String qualification;
 
@@ -33,10 +38,24 @@ public class Doctor {
 
     public Doctor(User user) {
         this.user = user;
+        copyContact(user);
+    }
+
+    public void copyContact(User user) {
+        this.name = user.getName();
+        this.email = user.getEmail();
+        this.phone = user.getPhone();
     }
 
     public void register(String registrationNumber) {
         this.registrationNumber = registrationNumber;
+    }
+
+    // Only for accounts that have none; it cannot be changed afterwards.
+    public void addRegistrationNumber(String number) {
+        if (registrationNumber == null) {
+            registrationNumber = number;
+        }
     }
 
     public void updateProfile(String specialization, String qualification, String hospital, Integer experience) {

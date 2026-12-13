@@ -16,6 +16,11 @@ public class Patient {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
+    // Copied from users, so this table can be read on its own.
+    private String name;
+    private String email;
+    private String phone;
+
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
@@ -45,6 +50,13 @@ public class Patient {
 
     public Patient(User user) {
         this.user = user;
+        copyContact(user);
+    }
+
+    public void copyContact(User user) {
+        this.name = user.getName();
+        this.email = user.getEmail();
+        this.phone = user.getPhone();
     }
 
     // Anything left blank is passed as null.

@@ -152,8 +152,8 @@ class WebsiteTest {
                         .param("emergencyContactPhone", "91234 56789").param("emergencyContactRelation", "Mother")
                         .param("allergies", "Penicillin").param("medicalHistory", ""))
                 .andExpect(flash().attribute("notice", "Details saved."));
-        var row = jdbc.queryForMap("SELECT p.*, u.phone FROM patients p JOIN users u ON u.user_id = p.user_id "
-                + "WHERE u.email = 'details@example.test'");
+        var row = jdbc.queryForMap("SELECT * FROM patients WHERE email = 'details@example.test'");
+        assertEquals("Details", row.get("name"));
         assertEquals("2005-04-12", row.get("date_of_birth").toString());
         assertEquals("O+", row.get("blood_group"));
         assertEquals("Mother", row.get("emergency_contact_relation"));

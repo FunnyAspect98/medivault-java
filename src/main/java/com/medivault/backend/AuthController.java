@@ -7,6 +7,7 @@ import com.medivault.backend.model.Document;
 import com.medivault.backend.model.Patient;
 import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.DocumentRepository;
+import com.medivault.backend.repository.PatientRepository;
 import com.medivault.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -38,17 +39,20 @@ public class AuthController {
     private final AuditLogRepository auditLogRepository;
     private final DocumentRepository documentRepository;
     private final Profiles profiles;
+    private final PatientRepository patientRepository;
     private final AuditTrail audit;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final LoginLimiter loginLimiter = new LoginLimiter();
 
     public AuthController(UserRepository userRepository, AuditLogRepository auditLogRepository,
                           DocumentRepository documentRepository, Profiles profiles,
+                          PatientRepository patientRepository,
                           AuditTrail audit) {
         this.userRepository = userRepository;
         this.auditLogRepository = auditLogRepository;
         this.documentRepository = documentRepository;
         this.profiles = profiles;
+        this.patientRepository = patientRepository;
         this.audit = audit;
     }
 
@@ -71,7 +75,8 @@ public class AuthController {
 
     @PostMapping("/register")
     public String register(@RequestParam String name, @RequestParam String email, @RequestParam String password,
-                           @RequestParam String confirm, HttpServletRequest request, Model model) {
+                           @RequestParam String confirm, @ModelAttribute PatientDetails details,
+                           HttpServletRequest request, Model model) {
         String cleanName = name.trim();
         String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
         String problem;
@@ -81,12 +86,14 @@ public class AuthController {
             problem = "Name or email is too long.";
         } else if (!password.equals(confirm)) {
             problem = "Passwords do not match.";
+        } else if (!isDateOrBlank(details.dateOfBirth())) {
+            problem = "Enter a valid date of birth.";
         } else if (userRepository.findByEmailIgnoreCase(cleanEmail).isPresent()) {
             problem = "An account with that email already exists.";
         } else {
             try {
                 User user = userRepository.save(new User(cleanName, cleanEmail, passwordEncoder.encode(password), UserRole.PATIENT));
-                profiles.patient(user);
+                store(details, user);
                 return signIn(user, request);
             } catch (DataIntegrityViolationException exception) {
                 problem = "An account with that email already exists.";
@@ -189,16 +196,32 @@ public class AuthController {
             flash.addFlashAttribute("error", problem);
             return "redirect:/profile";
         }
-        Patient patient = profiles.patient(me);
-        patient.updateDetails(birthday, blankToNull(details.gender()), blankToNull(details.bloodGroup()),
-                blankToNull(details.address()), blankToNull(details.emergencyContactName()),
-                blankToNull(details.emergencyContactPhone()), blankToNull(details.emergencyContactRelation()),
-                blankToNull(details.allergies()), blankToNull(details.medicalHistory()));
-        me.setPhone(blankToNull(details.phone()));
-        userRepository.save(me);
+        store(details, me);
         audit.record(me, "PATIENT_PROFILE_UPDATED", "users", me.getId(), null);
         flash.addFlashAttribute("notice", "Details saved.");
         return "redirect:/profile";
+    }
+
+    private void store(PatientDetails details, User user) {
+        Patient patient = profiles.patient(user);
+        String born = blankToNull(details.dateOfBirth());
+        patient.updateDetails(born == null ? null : LocalDate.parse(born), blankToNull(details.gender()),
+                blankToNull(details.bloodGroup()), blankToNull(details.address()),
+                blankToNull(details.emergencyContactName()), blankToNull(details.emergencyContactPhone()),
+                blankToNull(details.emergencyContactRelation()), blankToNull(details.allergies()),
+                blankToNull(details.medicalHistory()));
+        user.setPhone(blankToNull(details.phone()));
+        userRepository.save(user);
+        patient.copyContact(user);
+        patientRepository.save(patient);
+    }
+
+    private static boolean isDateOrBlank(String value) {
+        try {
+            return blankToNull(value) == null || !LocalDate.parse(value.trim()).isAfter(LocalDate.now());
+        } catch (DateTimeParseException exception) {
+            return false;
+        }
     }
 
     private static String blankToNull(String value) {

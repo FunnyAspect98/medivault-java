@@ -19,6 +19,7 @@
             <dt>Category</dt><dd th:text="${document.category}"></dd>
             <dt>Document date</dt><dd th:text="${@fmt.date(document.documentDate)}"></dd>
             <dt>Last updated</dt><dd th:text="${@fmt.day(document.updatedAt)}"></dd>
+            <dt>Treating doctor</dt><dd th:text="${document.doctor == null ? 'Not chosen' : document.doctor.user.name}"></dd>
             <dt>File</dt><dd th:text="${document.filename}"></dd>
             <dt>Size</dt><dd th:text="${@fmt.size(document.storedName)}"></dd>
           </dl>

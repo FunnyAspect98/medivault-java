@@ -1,7 +1,9 @@
 package com.medivault.backend;
 
+import com.medivault.backend.model.Doctor;
 import com.medivault.backend.model.Document;
 import com.medivault.backend.model.User;
+import com.medivault.backend.repository.DoctorRepository;
 import com.medivault.backend.repository.DocumentRepository;
 import com.medivault.backend.repository.DocumentShareRepository;
 import org.springframework.core.io.Resource;
@@ -37,15 +39,17 @@ public class DocumentController {
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
 
     private final DocumentRepository documentRepository;
+    private final DoctorRepository doctorRepository;
     private final AuditTrail audit;
     private final Profiles profiles;
     private final DocumentShareRepository shareRepository;
     private final FileStorageService fileStorage;
     private final DisplayFormat format;
 
-    public DocumentController(DocumentRepository documentRepository, AuditTrail audit, Profiles profiles,
+    public DocumentController(DocumentRepository documentRepository, DoctorRepository doctorRepository, AuditTrail audit, Profiles profiles,
                               DocumentShareRepository shareRepository, FileStorageService fileStorage, DisplayFormat format) {
         this.documentRepository = documentRepository;
+        this.doctorRepository = doctorRepository;
         this.audit = audit;
         this.profiles = profiles;
         this.shareRepository = shareRepository;
@@ -86,7 +90,8 @@ public class DocumentController {
 
     // The fields of the upload and edit form.
     public record Details(String title, String category, String documentDate, String notes,
-                          String diagnosis, String medications, String labResults) {
+                          String diagnosis, String medications, String labResults,
+                          Long doctorId) {
         public Details {
             title = Objects.requireNonNullElse(title, "").trim();
             category = Objects.requireNonNullElse(category, "").trim();
@@ -96,6 +101,17 @@ public class DocumentController {
             medications = Objects.requireNonNullElse(medications, "").trim();
             labResults = Objects.requireNonNullElse(labResults, "").trim();
         }
+    }
+
+    // The choices for "Doctor who treated you" on the upload and edit form.
+    @ModelAttribute("doctors")
+    public List<Doctor> doctors() {
+        return doctorRepository.search("");
+    }
+
+    private Doctor doctorFor(Details form) {
+        return form.doctorId() == null ? null
+                : doctorRepository.findById(form.doctorId()).orElseThrow(() -> WebUtils.notFound("Doctor not found."));
     }
 
     @GetMapping("/upload")
@@ -119,6 +135,7 @@ public class DocumentController {
         fileStorage.save(storageName, file.getBytes());
         Document record = new Document(profiles.patient(me), form.title(), form.category(), storageName,
                 parseDate(form.documentDate()), form.notes());
+        record.setDoctor(doctorFor(form));
         record.updateClinical(form.diagnosis(), form.medications(), form.labResults());
         Document saved = documentRepository.save(record);
         recordActivity("DOCUMENT_UPLOADED", me, saved.getId());
@@ -138,7 +155,8 @@ public class DocumentController {
         model.addAttribute("id", id);
         model.addAttribute("form", new Details(document.getTitle(), document.getCategory(),
                 document.getDocumentDate().toString(), document.getNotes(),
-                document.getDiagnosis(), document.getMedications(), document.getLabResults()));
+                document.getDiagnosis(), document.getMedications(), document.getLabResults(),
+                document.getDoctor() == null ? null : document.getDoctor().getId()));
         return "form";
     }
 
@@ -153,6 +171,7 @@ public class DocumentController {
             return "form";
         }
         document.updateMetadata(form.title(), form.category(), parseDate(form.documentDate()), form.notes());
+        document.setDoctor(doctorFor(form));
         document.updateClinical(form.diagnosis(), form.medications(), form.labResults());
         documentRepository.save(document);
         flash.addFlashAttribute("notice", "Details saved.");

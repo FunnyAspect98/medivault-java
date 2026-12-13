@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.sql.DataSource;
+import java.io.ByteArrayOutputStream;
 import java.sql.ResultSet;
 import java.util.List;
 
@@ -26,11 +27,13 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbc;
+    private final FileStorageService files;
 
-    public DatabaseSetup(DataSource dataSource) {
+    public DatabaseSetup(DataSource dataSource, FileStorageService files) {
         super(dataSource, settings());
         this.dataSource = dataSource;
         this.jdbc = new JdbcTemplate(dataSource);
+        this.files = files;
     }
 
     @Override
@@ -41,12 +44,8 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
         if (hasColumn("documents", "owner_id")) {
             copyOldData();
         }
-        if (hasColumn("legacy_documents", "file_path")) {
-            renameStoredFiles();
-        }
-        if (hasColumn("legacy_file_chunks", "storage_name")) {
-            restoreOldFiles();
-        }
+        copyContactDetails();
+        saveStoredFilesToFolder();
         return created;
     }
 
@@ -88,6 +87,19 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
         }
     }
 
+    // Gives patients and doctors their name, email and phone, including rows made before these columns existed.
+    private void copyContactDetails() {
+        for (String table : List.of("patients", "doctors")) {
+            addColumn(table, "name", "VARCHAR(255) AFTER user_id");
+            addColumn(table, "email", "VARCHAR(255) AFTER name");
+            addColumn(table, "phone", "VARCHAR(20) AFTER email");
+            for (String column : List.of("name", "email", "phone")) {
+                jdbc.update("UPDATE " + table + " SET " + column + " = (SELECT u." + column + " FROM users u "
+                        + "WHERE u.user_id = " + table + ".user_id)");
+            }
+        }
+    }
+
     private void addColumn(String table, String name, String type) {
         if (!hasColumn(table, name)) {
             jdbc.execute("ALTER TABLE " + table + " ADD COLUMN " + name + " " + type);
@@ -107,24 +119,35 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
         log.info("Data moved. The old tables are kept with the prefix legacy_.");
     }
 
-    // Puts back the files of an earlier upgrade that moved them out of the file table.
-    private void restoreOldFiles() {
-        jdbc.update("INSERT INTO file_chunks (storage_name, position_index, data) "
-                + "SELECT h.document_url, c.position_index, c.data FROM legacy_file_chunks c "
-                + "JOIN legacy_documents d ON d.file_path = c.storage_name "
-                + "JOIN healthrecords h ON h.record_id = d.id "
-                + "WHERE NOT EXISTS (SELECT 1 FROM file_chunks n "
-                + "WHERE n.storage_name = h.document_url AND n.position_index = c.position_index)");
+    // Older versions kept files inside the database. Copies any that are not in the folder yet.
+    private void saveStoredFilesToFolder() {
+        boolean current = hasColumn("file_chunks", "storage_name");
+        boolean legacy = hasColumn("legacy_file_chunks", "storage_name") && hasColumn("legacy_documents", "file_path");
+        if (!current && !legacy) {
+            return;
+        }
+        jdbc.query("SELECT record_id, document_url FROM healthrecords", (ResultSet row) -> {
+            long recordId = row.getLong(1);
+            String name = row.getString(2);
+            if (files.read(name) != null) {
+                return;
+            }
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            if (current) {
+                readParts(data, "SELECT data FROM file_chunks WHERE storage_name = ? ORDER BY position_index", name);
+            }
+            if (data.size() == 0 && legacy) {
+                readParts(data, "SELECT c.data FROM legacy_file_chunks c JOIN legacy_documents d "
+                        + "ON d.file_path = c.storage_name WHERE d.id = ? ORDER BY c.position_index", recordId);
+            }
+            if (data.size() > 0) {
+                files.save(name, data.toByteArray());
+            }
+        });
     }
 
-    // A few old files get a new ending during the upgrade; the stored parts follow the new name.
-    private void renameStoredFiles() {
-        jdbc.query("SELECT d.file_path, h.document_url FROM legacy_documents d "
-                + "JOIN healthrecords h ON h.record_id = d.id WHERE d.file_path <> h.document_url",
-                (ResultSet row) -> {
-                    jdbc.update("UPDATE file_chunks SET storage_name = ? WHERE storage_name = ?",
-                            row.getString(2), row.getString(1));
-                });
+    private void readParts(ByteArrayOutputStream data, String query, Object key) {
+        jdbc.query(query, (ResultSet part) -> data.writeBytes(part.getBytes(1)), key);
     }
 
     private boolean hasColumn(String table, String column) {

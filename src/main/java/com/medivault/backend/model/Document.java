@@ -19,6 +19,11 @@ public class Document {
     @JoinColumn(name = "patient_id", nullable = false)
     private Patient patient;
 
+    // The doctor who treated the patient, if one was chosen. This does not give that doctor access.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "doctor_id")
+    private Doctor doctor;
+
     @Column(nullable = false)
     private String title;
 
@@ -64,6 +69,11 @@ public class Document {
     public String getMedications() { return medications; }
     public String getLabResults() { return labResults; }
     public Patient getPatient() { return patient; }
+    public Doctor getDoctor() { return doctor; }
+
+    public void setDoctor(Doctor doctor) {
+        this.doctor = doctor;
+    }
 
     public void updateClinical(String diagnosis, String medications, String labResults) {
         this.diagnosis = diagnosis;

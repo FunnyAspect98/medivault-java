@@ -27,8 +27,6 @@
       <a href="/doctor" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Dashboard</a>
       <a href="/doctor/records" th:attr="aria-current=${active == 'records' ? 'page' : null}">Shared Patient Records</a>
       <a href="/doctor/profile" th:attr="aria-current=${active == 'profile' ? 'page' : null}">My Profile</a>
-      <a href="/doctor/notifications" th:attr="aria-current=${active == 'notifications' ? 'page' : null}"
-         th:text="${unread != null and unread > 0} ? |Notifications (${unread})| : 'Notifications'">Notifications</a>
     </nav>
     <nav aria-label="Main" th:unless="${me.role.name() == 'DOCTOR'}">
       <a href="/" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Dashboard</a>
