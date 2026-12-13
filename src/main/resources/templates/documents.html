@@ -9,7 +9,7 @@
       <a class="button" href="/upload">Upload document</a>
     </div>
     <form class="toolbar" method="get" action="/documents">
-      <input type="search" name="search" th:value="${search}" placeholder="Search title, doctor or notes" aria-label="Search documents">
+      <input type="search" name="search" th:value="${search}" placeholder="Search title or notes" aria-label="Search documents">
       <select name="category" aria-label="Category">
         <option value="">All categories</option>
         <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == category}"></option>

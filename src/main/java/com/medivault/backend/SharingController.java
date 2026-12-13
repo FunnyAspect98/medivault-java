@@ -1,11 +1,9 @@
 package com.medivault.backend;
 
-import com.medivault.backend.model.AuditLog;
 import com.medivault.backend.model.Document;
 import com.medivault.backend.model.DocumentShare;
 import com.medivault.backend.model.User;
 import com.medivault.backend.model.UserRole;
-import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.DocumentRepository;
 import com.medivault.backend.repository.DocumentShareRepository;
 import com.medivault.backend.repository.UserRepository;
@@ -34,18 +32,20 @@ public class SharingController {
     private final DocumentShareRepository shareRepository;
     private final DocumentRepository documentRepository;
     private final UserRepository userRepository;
-    private final AuditLogRepository auditLogRepository;
-    private final FileStorageService fileStore;
+    private final AuditTrail audit;
+    private final Profiles profiles;
+    private final FileStorageService fileStorage;
     private final DisplayFormat format;
 
     public SharingController(DocumentShareRepository shareRepository, DocumentRepository documentRepository,
-                             UserRepository userRepository, AuditLogRepository auditLogRepository,
-                             FileStorageService fileStore, DisplayFormat format) {
+                             UserRepository userRepository, AuditTrail audit, Profiles profiles,
+                             FileStorageService fileStorage, DisplayFormat format) {
         this.shareRepository = shareRepository;
         this.documentRepository = documentRepository;
         this.userRepository = userRepository;
-        this.auditLogRepository = auditLogRepository;
-        this.fileStore = fileStore;
+        this.audit = audit;
+        this.profiles = profiles;
+        this.fileStorage = fileStorage;
         this.format = format;
     }
 
@@ -53,8 +53,8 @@ public class SharingController {
     @GetMapping("/shared")
     public String shared(@RequestAttribute("me") User me, Model model) {
         List<DocumentShare> shares = me.getRole() == UserRole.DOCTOR
-                ? shareRepository.findAllByRecipientIdOrderByConsentedAtDesc(me.getId())
-                : shareRepository.findAllByPatientIdOrderByConsentedAtDesc(me.getId());
+                ? shareRepository.findAllByDoctorUserIdOrderByGrantedAtDesc(me.getId())
+                : shareRepository.findAllByPatientUserIdOrderByGrantedAtDesc(me.getId());
         model.addAttribute("shares", shares.stream().filter(share -> share.isActive(Instant.now())).toList());
         return "shared";
     }
@@ -63,13 +63,15 @@ public class SharingController {
     @PostMapping("/documents/{id}/share")
     public String share(@RequestAttribute("me") User me, @PathVariable Long id, @RequestParam String email,
                         @RequestParam(defaultValue = "") String expires, RedirectAttributes flash) {
-        Document document = documentRepository.findByIdAndOwnerId(id, me.getId())
+        Document document = documentRepository.findByIdAndPatientUserId(id, me.getId())
                 .orElseThrow(() -> WebUtils.notFound("Document not found."));
         User doctor = userRepository.findByEmailIgnoreCase(email.trim().toLowerCase(Locale.ROOT)).orElse(null);
         Instant expiry = null;
         String problem = null;
         try {
-            if (!expires.isBlank()) expiry = format.instant(expires);
+            if (!expires.isBlank()) {
+                expiry = format.instant(expires);
+            }
         } catch (DateTimeParseException exception) {
             problem = "Enter a valid date and time, or leave it blank.";
         }
@@ -87,11 +89,9 @@ public class SharingController {
             return "redirect:/documents/" + id;
         }
         // Sharing again cancels the old share first.
-        shareRepository.findAllByDocumentIdAndRecipientIdAndRevokedAtIsNull(id, doctor.getId())
-                .forEach(previous -> previous.revoke(Instant.now()));
-        shareRepository.save(new DocumentShare(document, me, doctor, Instant.now(), expiry));
-        auditLogRepository.save(new AuditLog("SHARE_GRANTED", me, document, Instant.now(),
-                "Shared with authorized doctor."));
+        shareRepository.findAllByDocumentIdAndDoctorUserId(id, doctor.getId()).forEach(DocumentShare::revoke);
+        shareRepository.save(new DocumentShare(document, profiles.patient(me), profiles.doctor(doctor), expiry));
+        audit.record(me, "SHARE_GRANTED", "healthrecords", id, doctor.getId());
         flash.addFlashAttribute("notice", "Document shared with the doctor.");
         return "redirect:/documents/" + id;
     }
@@ -99,12 +99,11 @@ public class SharingController {
     @Transactional
     @PostMapping("/shares/{id}/revoke")
     public String revoke(@RequestAttribute("me") User me, @PathVariable Long id, RedirectAttributes flash) {
-        DocumentShare share = shareRepository.findByIdAndPatientId(id, me.getId())
+        DocumentShare share = shareRepository.findByIdAndPatientUserId(id, me.getId())
                 .orElseThrow(() -> WebUtils.notFound("Shared document not found."));
-        share.revoke(Instant.now());
+        share.revoke();
         shareRepository.save(share);
-        auditLogRepository.save(new AuditLog("SHARE_REVOKED", me, share.getDocument(), Instant.now(),
-                "Patient revoked document access."));
+        audit.record(me, "SHARE_REVOKED", "healthrecords", share.getDocument().getId(), share.getRecipient().getId());
         flash.addFlashAttribute("notice", "Access revoked.");
         return "redirect:/shared";
     }
@@ -134,10 +133,12 @@ public class SharingController {
     }
 
     private ResponseEntity<Resource> send(DocumentShare share, boolean inline) {
-        byte[] data = fileStore.read(share.getDocument().getFilePath());
-        if (data == null) throw WebUtils.notFound("Shared document not found.");
-        auditLogRepository.save(new AuditLog("SHARE_DOWNLOADED", share.getRecipient(), share.getDocument(),
-                Instant.now(), "Downloaded through active patient consent."));
+        byte[] data = fileStorage.read(share.getDocument().getStoredName());
+        if (data == null) {
+            throw WebUtils.notFound("Shared document not found.");
+        }
+        audit.record(share.getRecipient(), "SHARE_DOWNLOADED", "healthrecords", share.getDocument().getId(),
+                share.getPatient().getId());
         return WebUtils.file(share.getDocument(), data, inline);
     }
 }

@@ -2,10 +2,12 @@ package com.medivault.backend.repository;
 
 import com.medivault.backend.model.Document;
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+import java.util.Optional;
 
 public interface DocumentRepository extends JpaRepository<Document, Long> {
 
-    java.util.List<Document> findAllByOwnerIdOrderByDocumentDateDesc(Long ownerId);
+    List<Document> findAllByPatientUserIdOrderByCreatedAtDesc(Long userId);
 
-    java.util.Optional<Document> findByIdAndOwnerId(Long id, Long ownerId);
+    Optional<Document> findByIdAndPatientUserId(Long id, Long userId);
 }

@@ -14,19 +14,13 @@ class LoginLimiter {
     private static final int MAX_TRACKED = 10_000;
 
     private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
-    private final Clock clock;
-
-    LoginLimiter() {
-        this(Clock.systemUTC());
-    }
-
-    LoginLimiter(Clock clock) {
-        this.clock = clock;
-    }
+    private final Clock clock = Clock.systemUTC();
 
     boolean isBlocked(String key) {
         Attempts current = attempts.get(key);
-        if (current == null) return false;
+        if (current == null) {
+            return false;
+        }
         if (current.expiresAt().isBefore(clock.instant())) {
             attempts.remove(key);
             return false;

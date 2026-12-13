@@ -4,44 +4,51 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "audit_logs")
+@Table(name = "auditlogs")
 public class AuditLog {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "log_id")
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     @Column(nullable = false)
     private String action;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "actor_id")
-    private User actor;
+    private String resource;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "document_id")
-    private Document document;
+    @Column(name = "resource_id")
+    private Long resourceId;
 
-    @Column(nullable = false)
-    private Instant occurredAt;
+    @Column(name = "target_user_id")
+    private Long targetUserId;
 
-    @Column(length = 500)
-    private String details;
+    @Column(name = "ip_address")
+    private String ipAddress;
+
+    @Column(name = "timestamp", nullable = false)
+    private Instant occurredAt = Instant.now();
 
     protected AuditLog() {
     }
 
-    public AuditLog(String action, User actor, Document document, Instant occurredAt, String details) {
+    public AuditLog(User user, String action, String resource, Long resourceId, Long targetUserId, String ipAddress) {
+        this.user = user;
         this.action = action;
-        this.actor = actor;
-        this.document = document;
-        this.occurredAt = occurredAt;
-        this.details = details;
+        this.resource = resource;
+        this.resourceId = resourceId;
+        this.targetUserId = targetUserId;
+        this.ipAddress = ipAddress;
     }
 
+    public User getUser() { return user; }
     public String getAction() { return action; }
-    public User getActor() { return actor; }
-    public Document getDocument() { return document; }
-    public Long getActorId() { return actor == null ? null : actor.getId(); }
+    public String getResource() { return resource; }
+    public Long getResourceId() { return resourceId; }
+    public String getIpAddress() { return ipAddress; }
     public Instant getOccurredAt() { return occurredAt; }
 }

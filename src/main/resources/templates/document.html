@@ -18,10 +18,9 @@
           <dl>
             <dt>Category</dt><dd th:text="${document.category}"></dd>
             <dt>Document date</dt><dd th:text="${@fmt.date(document.documentDate)}"></dd>
-            <dt>Uploaded</dt><dd th:text="${@fmt.day(document.uploadTimestamp)}"></dd>
-            <dt>Hospital or doctor</dt><dd th:text="${#strings.isEmpty(document.provider) ? 'Not provided' : document.provider}"></dd>
+            <dt>Last updated</dt><dd th:text="${@fmt.day(document.updatedAt)}"></dd>
             <dt>File</dt><dd th:text="${document.filename}"></dd>
-            <dt>Size</dt><dd th:text="${@fmt.size(document.fileSize)}"></dd>
+            <dt>Size</dt><dd th:text="${@fmt.size(document.storedName)}"></dd>
           </dl>
         </div>
         <div class="card"><h2>Notes</h2><p class="muted" th:text="${#strings.isEmpty(document.notes) ? 'No notes.' : document.notes}"></p></div>

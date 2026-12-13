@@ -27,9 +27,12 @@ public class DisplayFormat {
             "SHARE_DOWNLOADED", "Shared file opened", "ROLE_CHANGED", "Role changed");
 
     private final ZoneId zone;
+    private final FileStorageService files;
 
-    public DisplayFormat(@Value("${medivault.time-zone:Asia/Kolkata}") String zone) {
+    public DisplayFormat(@Value("${medivault.time-zone:Asia/Kolkata}") String zone,
+                         FileStorageService files) {
         this.zone = ZoneId.of(zone);
+        this.files = files;
     }
 
     public List<String> categories() { return CATEGORIES; }
@@ -52,15 +55,15 @@ public class DisplayFormat {
 
     public String time(Instant value) { return TIME.format(value.atZone(zone)); }
 
-    public String size(Long bytes) {
-        long value = bytes == null ? 0 : bytes;
+    public String size(String storedName) {
+        long value = files.size(storedName);
         return value >= 1024 * 1024
                 ? String.format(Locale.ROOT, "%.1f MB", value / 1048576.0)
                 : Math.max(1, Math.round(value / 1024.0)) + " KB";
     }
 
     public String type(String contentType) {
-        return contentType == null ? "FILE" : contentType.substring(contentType.indexOf('/') + 1).toUpperCase(Locale.ROOT);
+        return contentType.substring(contentType.indexOf('/') + 1).toUpperCase(Locale.ROOT);
     }
 
     public String action(String action) { return ACTIONS.getOrDefault(action, action); }

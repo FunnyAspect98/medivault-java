@@ -2,7 +2,10 @@ package com.medivault.backend;
 
 import com.medivault.backend.model.User;
 import com.medivault.backend.model.UserRole;
+import com.medivault.backend.model.AuditLog;
+import com.medivault.backend.model.Document;
 import com.medivault.backend.repository.AuditLogRepository;
+import com.medivault.backend.repository.DocumentRepository;
 import com.medivault.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -18,7 +21,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 // Account pages: register, sign in, sign out, password and activity history.
 @Controller
@@ -26,12 +31,17 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final AuditLogRepository auditLogRepository;
+    private final DocumentRepository documentRepository;
+    private final Profiles profiles;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final LoginLimiter loginLimiter = new LoginLimiter();
 
-    public AuthController(UserRepository userRepository, AuditLogRepository auditLogRepository) {
+    public AuthController(UserRepository userRepository, AuditLogRepository auditLogRepository,
+                          DocumentRepository documentRepository, Profiles profiles) {
         this.userRepository = userRepository;
         this.auditLogRepository = auditLogRepository;
+        this.documentRepository = documentRepository;
+        this.profiles = profiles;
     }
 
     @GetMapping("/login")
@@ -62,6 +72,7 @@ public class AuthController {
         } else {
             try {
                 User user = userRepository.save(new User(cleanName, cleanEmail, passwordEncoder.encode(password), UserRole.PATIENT));
+                profiles.patient(user);
                 return signIn(user, request);
             } catch (DataIntegrityViolationException exception) {
                 problem = "An account with that email already exists.";
@@ -109,7 +120,12 @@ public class AuthController {
     @GetMapping("/activity")
     @Transactional(readOnly = true)
     public String activity(@RequestAttribute("me") User me, Model model) {
-        model.addAttribute("events", auditLogRepository.findVisibleTo(me.getId()));
+        List<AuditLog> events = auditLogRepository.findVisibleTo(me.getId());
+        List<Long> recordIds = events.stream().filter(e -> "healthrecords".equals(e.getResource()))
+                .map(AuditLog::getResourceId).toList();
+        model.addAttribute("events", events);
+        model.addAttribute("titles", documentRepository.findAllById(recordIds).stream()
+                .collect(Collectors.toMap(Document::getId, Document::getTitle)));
         return "activity";
     }
 

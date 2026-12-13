@@ -20,16 +20,18 @@ public class AccountInitializer implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(AccountInitializer.class);
 
     private final UserRepository userRepository;
+    private final Profiles profiles;
     private final String email;
     private final String password;
     private final String demoPassword;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AccountInitializer(UserRepository userRepository,
+    public AccountInitializer(UserRepository userRepository, Profiles profiles,
                       @Value("${medivault.admin.email:}") String email,
                       @Value("${medivault.admin.password:}") String password,
                       @Value("${medivault.demo.password:}") String demoPassword) {
         this.userRepository = userRepository;
+        this.profiles = profiles;
         this.email = email.trim().toLowerCase(Locale.ROOT);
         this.password = password;
         this.demoPassword = demoPassword;
@@ -57,6 +59,12 @@ public class AccountInitializer implements ApplicationRunner {
         User user = existing != null ? existing : new User(name, address, "", role);
         user.setPasswordHash(encoder.encode(secret));
         userRepository.save(user);
+        if (role == UserRole.PATIENT) {
+            profiles.patient(user);
+        }
+        if (role == UserRole.DOCTOR) {
+            profiles.doctor(user);
+        }
         log.info("{} account ready.", name);
     }
 }

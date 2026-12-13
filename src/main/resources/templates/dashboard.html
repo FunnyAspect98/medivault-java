@@ -14,7 +14,7 @@
       <div class="card stat"><strong th:text="${labReports}"></strong><span class="muted">Lab reports</span></div>
       <div class="card stat"><strong th:text="${vaccinations}"></strong><span class="muted">Vaccinations</span></div>
     </div>
-    <h2>Recently uploaded</h2>
+    <h2>Recently updated</h2>
     <div class="list" th:if="${!documents.isEmpty()}">
       <th:block th:each="doc : ${documents}"><article th:replace="~{layout :: row(${doc})}"></article></th:block>
     </div>

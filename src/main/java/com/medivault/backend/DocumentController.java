@@ -1,9 +1,7 @@
 package com.medivault.backend;
 
-import com.medivault.backend.model.AuditLog;
 import com.medivault.backend.model.Document;
 import com.medivault.backend.model.User;
-import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.DocumentRepository;
 import com.medivault.backend.repository.DocumentShareRepository;
 import org.springframework.core.io.Resource;
@@ -23,7 +21,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Paths;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
@@ -40,17 +37,19 @@ public class DocumentController {
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024;
 
     private final DocumentRepository documentRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail audit;
+    private final Profiles profiles;
     private final DocumentShareRepository shareRepository;
-    private final FileStorageService fileStore;
+    private final FileStorageService fileStorage;
     private final DisplayFormat format;
 
-    public DocumentController(DocumentRepository documentRepository, AuditLogRepository auditLogRepository,
-                              DocumentShareRepository shareRepository, FileStorageService fileStore, DisplayFormat format) {
+    public DocumentController(DocumentRepository documentRepository, AuditTrail audit, Profiles profiles,
+                              DocumentShareRepository shareRepository, FileStorageService fileStorage, DisplayFormat format) {
         this.documentRepository = documentRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.audit = audit;
+        this.profiles = profiles;
         this.shareRepository = shareRepository;
-        this.fileStore = fileStore;
+        this.fileStorage = fileStorage;
         this.format = format;
     }
 
@@ -62,7 +61,7 @@ public class DocumentController {
         model.addAttribute("labReports", count(documents, "Lab Reports"));
         model.addAttribute("vaccinations", count(documents, "Vaccination Records"));
         model.addAttribute("documents", documents.stream()
-                .sorted(Comparator.comparing(Document::getUploadTimestamp).reversed()).limit(5).toList());
+                .sorted(Comparator.comparing(Document::getUpdatedAt).reversed()).limit(5).toList());
         return "dashboard";
     }
 
@@ -75,7 +74,7 @@ public class DocumentController {
         Comparator<Document> order = Comparator.comparing(Document::getDocumentDate);
         model.addAttribute("documents", all.stream()
                 .filter(d -> category.isEmpty() || d.getCategory().equals(category))
-                .filter(d -> (d.getTitle() + " " + d.getProvider() + " " + d.getNotes() + " " + d.getFilename())
+                .filter(d -> (d.getTitle() + " " + d.getNotes() + " " + d.getFilename())
                         .toLowerCase(Locale.ROOT).contains(term))
                 .sorted(sort.equals("old") ? order : order.reversed()).toList());
         model.addAttribute("total", all.size());
@@ -86,12 +85,11 @@ public class DocumentController {
     }
 
     // The fields of the upload and edit form.
-    public record Details(String title, String category, String documentDate, String provider, String notes) {
+    public record Details(String title, String category, String documentDate, String notes) {
         public Details {
             title = Objects.requireNonNullElse(title, "").trim();
             category = Objects.requireNonNullElse(category, "").trim();
             documentDate = Objects.requireNonNullElse(documentDate, "");
-            provider = Objects.requireNonNullElse(provider, "").trim();
             notes = Objects.requireNonNullElse(notes, "").trim();
         }
     }
@@ -107,18 +105,17 @@ public class DocumentController {
                          @ModelAttribute("form") Details form, Model model, RedirectAttributes flash) throws IOException {
         String problem = file.isEmpty() || file.getSize() > MAX_FILE_SIZE || !hasValidContent(file)
                 ? "Choose a PDF, JPG or PNG file up to 10 MB."
-                : check(form);
+                : validate(form);
         if (problem != null) {
             model.addAttribute("error", problem);
             return "form";
         }
-        String filename = sanitizeFilename(file.getOriginalFilename());
+        String filename = sanitizeFilename(file.getOriginalFilename(), file.getContentType());
         String storageName = UUID.randomUUID() + "-" + filename;
-        fileStore.save(storageName, file.getBytes());
-        Document saved = documentRepository.save(new Document(me, form.title(), form.category(), filename, storageName,
-                parseDate(form.documentDate()), Instant.now(), form.provider(), file.getSize(), file.getContentType(),
-                form.notes()));
-        audit("DOCUMENT_UPLOADED", me, saved, "Uploaded by document owner.");
+        fileStorage.save(storageName, file.getBytes());
+        Document saved = documentRepository.save(new Document(profiles.patient(me), form.title(), form.category(), storageName,
+                parseDate(form.documentDate()), form.notes()));
+        recordActivity("DOCUMENT_UPLOADED", me, saved.getId());
         flash.addFlashAttribute("notice", "Document uploaded.");
         return "redirect:/documents/" + saved.getId();
     }
@@ -134,7 +131,7 @@ public class DocumentController {
         Document document = find(id, me);
         model.addAttribute("id", id);
         model.addAttribute("form", new Details(document.getTitle(), document.getCategory(),
-                document.getDocumentDate().toString(), document.getProvider(), document.getNotes()));
+                document.getDocumentDate().toString(), document.getNotes()));
         return "form";
     }
 
@@ -142,14 +139,13 @@ public class DocumentController {
     public String edit(@RequestAttribute("me") User me, @PathVariable Long id,
                        @ModelAttribute("form") Details form, Model model, RedirectAttributes flash) {
         Document document = find(id, me);
-        String problem = check(form);
+        String problem = validate(form);
         if (problem != null) {
             model.addAttribute("id", id);
             model.addAttribute("error", problem);
             return "form";
         }
-        document.updateMetadata(form.title(), form.category(), form.provider(), parseDate(form.documentDate()),
-                form.notes());
+        document.updateMetadata(form.title(), form.category(), parseDate(form.documentDate()), form.notes());
         documentRepository.save(document);
         flash.addFlashAttribute("notice", "Details saved.");
         return "redirect:/documents/" + id;
@@ -159,11 +155,10 @@ public class DocumentController {
     @PostMapping("/documents/{id}/delete")
     public String delete(@RequestAttribute("me") User me, @PathVariable Long id, RedirectAttributes flash) {
         Document document = find(id, me);
-        fileStore.delete(document.getFilePath());
+        fileStorage.delete(document.getStoredName());
         shareRepository.deleteAllByDocumentId(id);
-        auditLogRepository.clearDocumentReference(id);
         documentRepository.delete(document);
-        audit("DOCUMENT_DELETED", me, null, "Owner deleted a document.");
+        recordActivity("DOCUMENT_DELETED", me, id);
         flash.addFlashAttribute("notice", "Document deleted.");
         return "redirect:/documents";
     }
@@ -179,23 +174,25 @@ public class DocumentController {
     }
 
     private ResponseEntity<Resource> send(Document document, User me, boolean inline) {
-        byte[] data = fileStore.read(document.getFilePath());
-        if (data == null) throw WebUtils.notFound("Document file not found.");
-        audit("DOCUMENT_DOWNLOADED", me, document, "Downloaded by document owner.");
+        byte[] data = fileStorage.read(document.getStoredName());
+        if (data == null) {
+            throw WebUtils.notFound("Document file not found.");
+        }
+        recordActivity("DOCUMENT_DOWNLOADED", me, document.getId());
         return WebUtils.file(document, data, inline);
     }
 
     private List<Document> owned(User me) {
-        return documentRepository.findAllByOwnerIdOrderByDocumentDateDesc(me.getId());
+        return documentRepository.findAllByPatientUserIdOrderByCreatedAtDesc(me.getId());
     }
 
     private Document find(Long id, User me) {
-        return documentRepository.findByIdAndOwnerId(id, me.getId())
+        return documentRepository.findByIdAndPatientUserId(id, me.getId())
                 .orElseThrow(() -> WebUtils.notFound("Document not found."));
     }
 
-    private void audit(String action, User actor, Document document, String details) {
-        auditLogRepository.save(new AuditLog(action, actor, document, Instant.now(), details));
+    private void recordActivity(String action, User user, Long recordId) {
+        audit.record(user, action, "healthrecords", recordId, null);
     }
 
     private static long count(List<Document> documents, String category) {
@@ -203,14 +200,16 @@ public class DocumentController {
     }
 
     // Gives the first problem with the form, or null if it is fine.
-    private String check(Details form) {
+    private String validate(Details form) {
         LocalDate date = parseDate(form.documentDate());
         if (form.title().isEmpty() || form.category().isEmpty() || date == null) {
             return "Title, category, and a valid document date are required.";
         }
-        if (date.isAfter(format.today())) return "The document date cannot be in the future.";
-        if (form.title().length() > 200 || form.category().length() > 100 || form.provider().length() > 200) {
-            return "Title, category, or provider is too long.";
+        if (date.isAfter(format.today())) {
+            return "The document date cannot be in the future.";
+        }
+        if (form.title().length() > 200 || form.category().length() > 100) {
+            return "Title or category is too long.";
         }
         return form.notes().length() > 500 ? "Notes can be up to 500 characters." : null;
     }
@@ -223,7 +222,9 @@ public class DocumentController {
             case "image/jpeg" -> new byte[]{(byte) 0xff, (byte) 0xd8, (byte) 0xff};
             default -> null;
         };
-        if (signature == null) return false;
+        if (signature == null) {
+            return false;
+        }
         try (InputStream input = file.getInputStream()) {
             return Arrays.equals(input.readNBytes(signature.length), signature);
         }
@@ -237,9 +238,12 @@ public class DocumentController {
         }
     }
 
-    private static String sanitizeFilename(String filename) {
+    // Keeps the name safe and short, with an ending that matches the file's real type.
+    private static String sanitizeFilename(String filename, String type) {
         String safe = Paths.get(filename == null ? "document" : filename).getFileName().toString()
                 .replaceAll("[^a-zA-Z0-9._-]", "_");
-        return safe.isBlank() ? "document" : safe;
+        String ending = type.equals("application/pdf") ? ".pdf" : type.equals("image/png") ? ".png" : ".jpg";
+        String stem = safe.replaceAll("(?i)\\.(pdf|png|jpe?g)$", "");
+        return (stem.length() > 100 ? stem.substring(0, 100) : stem) + ending;
     }
 }

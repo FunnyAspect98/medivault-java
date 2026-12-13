@@ -1,9 +1,11 @@
 package com.medivault.backend;
 
+import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.DocumentRepository;
 import com.medivault.backend.repository.DocumentShareRepository;
-import com.medivault.backend.repository.FileChunkRepository;
 import com.medivault.backend.repository.UserRepository;
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,7 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,7 +37,8 @@ class WebsiteTest {
     @Autowired private UserRepository users;
     @Autowired private DocumentRepository documents;
     @Autowired private DocumentShareRepository shares;
-    @Autowired private FileChunkRepository chunks;
+    @Autowired private FileStorageService files;
+    @Autowired private AuditLogRepository logs;
 
     @Test
     void pagesNeedSignInAndUseNoScripts() throws Exception {
@@ -92,7 +96,8 @@ class WebsiteTest {
         System.arraycopy(PDF, 0, large, 0, PDF.length);
         upload(owner, "blood test.pdf", large, "Blood report", "2026-01-15").andExpect(status().is3xxRedirection());
         long id = latestDocument();
-        assertFalse(chunks.findAll().isEmpty());
+        String stored = documents.findById(id).orElseThrow().getStoredName();
+        assertEquals(large.length, files.size(stored));
 
         page(owner, "/documents/" + id).andExpect(content().string(containsString("Blood report")));
         page(owner, "/documents/" + id + "/download").andExpect(status().isOk())
@@ -117,7 +122,7 @@ class WebsiteTest {
         page(owner, "/").andExpect(content().string(containsString("Renamed")));
 
         mvc.perform(post("/documents/" + id + "/delete").session(owner)).andExpect(redirectedUrl("/documents"));
-        assertEquals(true, chunks.findAll().isEmpty());
+        assertNull(files.read(stored));
         page(owner, "/documents/" + id).andExpect(status().isNotFound());
     }
 
@@ -152,15 +157,17 @@ class WebsiteTest {
                 .andExpect(flash().attribute("error", "Choose a future date and time."));
         share(patient, id, "doc@example.test", "2999-01-01T10:00");
         share(patient, id, "doc@example.test", ""); // sharing twice must still leave a single active share
-        assertEquals(1, shares.findAll().stream().filter(s -> s.getRevokedAt() == null).count());
-        long shareId = shares.findAll().stream().filter(s -> s.getRevokedAt() == null).findFirst().orElseThrow().getId();
+        assertEquals(1, shares.findAll().stream().filter(s -> s.isActive(Instant.now())).count());
+        long shareId = shares.findAll().stream().filter(s -> s.isActive(Instant.now())).findFirst().orElseThrow().getId();
 
         page(patient, "/shared").andExpect(content().string(containsString("to doc@example.test")));
         page(doctor, "/shared").andExpect(content().string(containsString("from pat@example.test")));
         page(doctor, "/shares/" + shareId).andExpect(status().isOk());
         page(doctor, "/shares/" + shareId + "/view").andExpect(content().bytes(PDF));
         page(patient, "/shares/" + shareId + "/download").andExpect(status().isNotFound());
-        page(patient, "/activity").andExpect(content().string(containsString("Shared file opened")));
+        page(patient, "/activity").andExpect(content().string(containsString("Shared file opened")))
+                .andExpect(content().string(containsString("· Scan")));
+        assertTrue(logs.findAll().stream().allMatch(log -> log.getIpAddress() != null));
 
         mvc.perform(post("/shares/" + shareId + "/revoke").session(patient))
                 .andExpect(flash().attribute("notice", "Access revoked."));

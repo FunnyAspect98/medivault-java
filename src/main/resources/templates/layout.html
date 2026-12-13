@@ -37,7 +37,7 @@
   </main>
 </div>
 
-<section th:fragment="preview(url, file)" class="card preview" th:with="image=${file.contentType != null and file.contentType.startsWith('image/')}">
+<section th:fragment="preview(url, file)" class="card preview" th:with="image=${file.contentType.startsWith('image/')}">
   <img th:if="${image}" th:src="${url}" th:alt="${file.filename}">
   <iframe th:unless="${image}" th:src="${url}" th:title="${file.filename}"></iframe>
 </section>
@@ -47,8 +47,7 @@
     <a th:href="@{/documents/{id}(id=${doc.id})}"><strong th:text="${doc.title}"></strong></a>
     <p class="muted small">
       <span th:text="${@fmt.date(doc.documentDate)}"></span>
-      <span th:if="${!#strings.isEmpty(doc.provider)}" th:text="|· ${doc.provider}|"></span>
-      <span th:text="|· ${@fmt.type(doc.contentType)} · ${@fmt.size(doc.fileSize)}|"></span>
+      <span th:text="|· ${@fmt.type(doc.contentType)} · ${@fmt.size(doc.storedName)}|"></span>
     </p>
     <span class="badge" th:text="${doc.category}"></span>
   </div>

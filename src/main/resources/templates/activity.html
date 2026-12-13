@@ -12,8 +12,8 @@
         <div class="info">
           <strong th:text="${@fmt.action(event.action)}"></strong>
           <p class="muted small">
-            <span th:text="${event.actorId == me.id ? 'You' : (event.actor == null ? 'Unknown' : event.actor.name)}"></span>
-            <span th:if="${event.document != null}" th:text="|· ${event.document.title}|"></span>
+            <span th:text="${event.user.id == me.id ? 'You' : event.user.name}"></span>
+            <span th:if="${event.resource == 'healthrecords' and titles.containsKey(event.resourceId)}" th:text="|· ${titles.get(event.resourceId)}|"></span>
           </p>
         </div>
         <span class="muted small" th:text="${@fmt.time(event.occurredAt)}"></span>

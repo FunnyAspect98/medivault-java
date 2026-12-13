@@ -1,9 +1,8 @@
 package com.medivault.backend;
 
-import com.medivault.backend.model.AuditLog;
+import com.medivault.backend.model.DocumentShare;
 import com.medivault.backend.model.User;
 import com.medivault.backend.model.UserRole;
-import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.DocumentShareRepository;
 import com.medivault.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -26,13 +25,15 @@ import java.util.Objects;
 public class AdminController {
 
     private final UserRepository userRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AuditTrail audit;
+    private final Profiles profiles;
     private final DocumentShareRepository shareRepository;
 
-    public AdminController(UserRepository userRepository, AuditLogRepository auditLogRepository,
+    public AdminController(UserRepository userRepository, AuditTrail audit, Profiles profiles,
                            DocumentShareRepository shareRepository) {
         this.userRepository = userRepository;
-        this.auditLogRepository = auditLogRepository;
+        this.audit = audit;
+        this.profiles = profiles;
         this.shareRepository = shareRepository;
     }
 
@@ -56,13 +57,14 @@ public class AdminController {
         }
         // If someone stops being a doctor, remove their access.
         if (target.getRole() == UserRole.DOCTOR && role != UserRole.DOCTOR) {
-            shareRepository.findAllByRecipientIdOrderByConsentedAtDesc(id).stream()
+            shareRepository.findAllByDoctorUserIdOrderByGrantedAtDesc(id).stream()
                     .filter(share -> share.isActive(Instant.now()))
-                    .forEach(share -> share.revoke(Instant.now()));
+                    .forEach(DocumentShare::revoke);
         }
         target.setRole(role);
         userRepository.save(target);
-        auditLogRepository.save(new AuditLog("ROLE_CHANGED", me, null, Instant.now(), "Administrator changed a user role."));
+        profiles.setDoctor(target, role == UserRole.DOCTOR);
+        audit.record(me, "ROLE_CHANGED", "users", id, id);
         flash.addFlashAttribute("notice", "Role updated.");
         return "redirect:/users";
     }

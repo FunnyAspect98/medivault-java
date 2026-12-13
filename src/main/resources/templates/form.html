@@ -28,9 +28,6 @@
               <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == form?.category}"></option>
             </select>
           </label>
-          <label>Hospital or doctor (optional)
-            <input name="provider" maxlength="200" th:value="${form?.provider}">
-          </label>
           <label>Document date
             <input name="documentDate" type="date" required th:max="${@fmt.today()}" th:value="${form?.documentDate}">
           </label>

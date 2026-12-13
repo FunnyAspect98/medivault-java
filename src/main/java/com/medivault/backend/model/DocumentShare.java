@@ -4,57 +4,59 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
-@Table(name = "document_shares")
+@Table(name = "sharingpermissions")
 public class DocumentShare {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "permission_id")
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "document_id", nullable = false)
+    @JoinColumn(name = "patient_id", nullable = false)
+    private Patient patient;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "doctor_id", nullable = false)
+    private Doctor doctor;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "record_id", nullable = false)
     private Document document;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "patient_id", nullable = false)
-    private User patient;
+    @Column(name = "permission_type", nullable = false)
+    private String permissionType = "VIEW";
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "recipient_id", nullable = false)
-    private User recipient;
+    @Column(nullable = false)
+    private String status = "ACTIVE";
 
-    @Column(name = "consented_at", nullable = false)
-    private Instant consentedAt;
+    @Column(name = "granted_at", nullable = false)
+    private Instant grantedAt = Instant.now();
 
     @Column(name = "expires_at")
     private Instant expiresAt;
 
-    @Column(name = "revoked_at")
-    private Instant revokedAt;
-
     protected DocumentShare() {
     }
 
-    public DocumentShare(Document document, User patient, User recipient, Instant consentedAt, Instant expiresAt) {
+    public DocumentShare(Document document, Patient patient, Doctor doctor, Instant expiresAt) {
         this.document = document;
         this.patient = patient;
-        this.recipient = recipient;
-        this.consentedAt = consentedAt;
+        this.doctor = doctor;
         this.expiresAt = expiresAt;
     }
 
     public Long getId() { return id; }
     public Document getDocument() { return document; }
-    public User getPatient() { return patient; }
-    public User getRecipient() { return recipient; }
+    public User getPatient() { return patient.getUser(); }
+    public User getRecipient() { return doctor.getUser(); }
     public Instant getExpiresAt() { return expiresAt; }
-    public Instant getRevokedAt() { return revokedAt; }
 
     public boolean isActive(Instant now) {
-        return revokedAt == null && (expiresAt == null || expiresAt.isAfter(now));
+        return status.equals("ACTIVE") && (expiresAt == null || expiresAt.isAfter(now));
     }
 
-    public void revoke(Instant revokedAt) {
-        this.revokedAt = revokedAt;
+    public void revoke() {
+        status = "REVOKED";
     }
 }
