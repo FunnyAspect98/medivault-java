@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- Upload a new document, or edit the details of one (when "id" is set). -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head(${id == null} ? 'Upload document' : 'Edit document')}"></head>
+<head th:replace="~{layout :: pageHead(${id == null} ? 'Upload document' : 'Edit document')}"></head>
 <body>
 <div th:replace="~{layout :: page(${id == null ? 'upload' : 'documents'}, ~{::content})}">
   <th:block th:fragment="content">
@@ -33,6 +33,15 @@
           </label>
           <label class="wide">Notes (optional, up to 500 characters)
             <textarea name="notes" maxlength="500" th:text="${form?.notes}"></textarea>
+          </label>
+          <label class="wide">Diagnosis (optional)
+            <textarea name="diagnosis" maxlength="1000" th:text="${form?.diagnosis}"></textarea>
+          </label>
+          <label>Medications (optional)
+            <textarea name="medications" maxlength="1000" th:text="${form?.medications}"></textarea>
+          </label>
+          <label>Lab results (optional)
+            <textarea name="labResults" maxlength="1000" th:text="${form?.labResults}"></textarea>
           </label>
         </div>
         <div class="actions">

@@ -22,5 +22,6 @@ public class Patient {
         this.user = user;
     }
 
+    public Long getId() { return id; }
     public User getUser() { return user; }
 }

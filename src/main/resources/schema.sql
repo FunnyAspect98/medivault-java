@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS sharingpermissions (
     status          VARCHAR(20) NOT NULL,
     granted_at      DATETIME(6) NOT NULL,
     expires_at      DATETIME(6),
+    revoked_at      DATETIME(6),
     PRIMARY KEY (permission_id),
     FOREIGN KEY (patient_id) REFERENCES patients (patient_id),
     FOREIGN KEY (doctor_id) REFERENCES doctors (doctor_id),
@@ -87,4 +88,27 @@ CREATE TABLE IF NOT EXISTS auditlogs (
     PRIMARY KEY (log_id),
     FOREIGN KEY (user_id) REFERENCES users (user_id),
     FOREIGN KEY (target_user_id) REFERENCES users (user_id)
+);
+
+-- Messages shown to doctors about sharing.
+CREATE TABLE IF NOT EXISTS notifications (
+    notification_id BIGINT       NOT NULL AUTO_INCREMENT,
+    user_id         BIGINT       NOT NULL,
+    kind            VARCHAR(20)  NOT NULL,
+    message         VARCHAR(500) NOT NULL,
+    permission_id   BIGINT,
+    is_read         BOOLEAN      NOT NULL,
+    created_at      DATETIME(6)  NOT NULL,
+    PRIMARY KEY (notification_id),
+    FOREIGN KEY (user_id) REFERENCES users (user_id)
+);
+
+-- Contents of the uploaded files, in 1 MB parts. Storage only, so it is not part of the diagram.
+CREATE TABLE IF NOT EXISTS file_chunks (
+    id             BIGINT       NOT NULL AUTO_INCREMENT,
+    storage_name   VARCHAR(255) NOT NULL,
+    position_index INT          NOT NULL,
+    data           MEDIUMBLOB   NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE (storage_name, position_index)
 );

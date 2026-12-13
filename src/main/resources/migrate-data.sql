@@ -29,7 +29,7 @@ JOIN patients p ON p.user_id = d.owner_id
 WHERE NOT EXISTS (SELECT 1 FROM healthrecords h WHERE h.record_id = d.id);
 
 INSERT INTO sharingpermissions (permission_id, patient_id, doctor_id, record_id, permission_type, status, granted_at, expires_at)
-SELECT s.id, p.patient_id, x.doctor_id, s.document_id, 'VIEW',
+SELECT s.id, p.patient_id, x.doctor_id, s.document_id, 'DOWNLOAD',
        CASE WHEN s.revoked_at IS NULL THEN 'ACTIVE' ELSE 'REVOKED' END, s.consented_at, s.expires_at
 FROM document_shares s
 JOIN patients p ON p.user_id = s.patient_id

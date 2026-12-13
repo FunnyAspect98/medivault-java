@@ -21,10 +21,13 @@ public class DisplayFormat {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH);
     private static final List<String> CATEGORIES = List.of("Prescriptions", "Lab Reports", "Medical Certificates",
             "Discharge Summaries", "Scan and Imaging Reports", "Vaccination Records", "Other Documents");
-    private static final Map<String, String> ACTIONS = Map.of(
-            "DOCUMENT_UPLOADED", "Uploaded", "DOCUMENT_DOWNLOADED", "Opened or downloaded",
-            "DOCUMENT_DELETED", "Deleted", "SHARE_GRANTED", "Access granted", "SHARE_REVOKED", "Access revoked",
-            "SHARE_DOWNLOADED", "Shared file opened", "ROLE_CHANGED", "Role changed");
+    private static final Map<String, String> ACTIONS = Map.ofEntries(
+            Map.entry("DOCUMENT_UPLOADED", "Uploaded"), Map.entry("DOCUMENT_DOWNLOADED", "Opened or downloaded"),
+            Map.entry("DOCUMENT_DELETED", "Deleted"), Map.entry("SHARE_GRANTED", "Access granted"),
+            Map.entry("SHARE_REVOKED", "Access revoked"), Map.entry("SHARE_VIEWED", "Shared file opened"),
+            Map.entry("SHARE_DOWNLOADED", "Shared file downloaded"), Map.entry("ROLE_CHANGED", "Role changed"),
+            Map.entry("DOCTOR_REGISTERED", "Doctor registered"), Map.entry("DOCTOR_LOGIN", "Doctor signed in"),
+            Map.entry("DOCTOR_PROFILE_UPDATED", "Profile updated"));
 
     private final ZoneId zone;
     private final FileStorageService files;

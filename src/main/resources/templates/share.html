@@ -1,16 +1,24 @@
 <!doctype html>
 <!-- A doctor viewing one shared file. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head(${share.document.title})}"></head>
+<head th:replace="~{layout :: pageHead(${share.document.title})}"></head>
 <body>
-<div th:replace="~{layout :: page('shared', ~{::content})}">
+<div th:replace="~{layout :: page('records', ~{::content})}">
   <th:block th:fragment="content">
     <div class="head">
       <div><h1 th:text="${share.document.title}"></h1><p class="muted" th:text="|Shared by ${share.patient.email}|"></p></div>
       <div class="actions">
-        <a class="button secondary" th:href="@{/shares/{id}/download(id=${share.id})}">Download</a>
-        <a class="button secondary" href="/shared">Close</a>
+        <a class="button secondary" th:if="${share.canDownload()}" th:href="@{/shares/{id}/download(id=${share.id})}">Download</a>
+        <a class="button secondary" href="/doctor/records">Close</a>
       </div>
+    </div>
+    <div class="card">
+      <dl>
+        <dt>Diagnosis</dt><dd th:text="${#strings.isEmpty(share.document.diagnosis) ? 'Not recorded' : share.document.diagnosis}"></dd>
+        <dt>Medications</dt><dd th:text="${#strings.isEmpty(share.document.medications) ? 'Not recorded' : share.document.medications}"></dd>
+        <dt>Lab results</dt><dd th:text="${#strings.isEmpty(share.document.labResults) ? 'Not recorded' : share.document.labResults}"></dd>
+        <dt>Permission</dt><dd th:text="${share.canDownload()} ? 'View and download' : 'View only'"></dd>
+      </dl>
     </div>
     <section th:replace="~{layout :: preview(@{/shares/{id}/view(id=${share.id})}, ${share.document})}"></section>
   </th:block>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('Shared Patient Records')}"></head>
+<body>
+<div th:replace="~{layout :: page('records', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head"><div><h1>Shared Patient Records</h1><p class="muted">Only records you currently have permission to see.</p></div></div>
+    <form class="toolbar three" method="get" action="/doctor/records">
+      <input type="search" name="search" th:value="${search}" placeholder="Search patient or title" aria-label="Search records">
+      <select name="category" aria-label="Record type">
+        <option value="">All record types</option>
+        <option th:each="name : ${@fmt.categories()}" th:text="${name}" th:selected="${name == category}"></option>
+      </select>
+      <button>Search</button>
+    </form>
+    <div class="card table" th:if="${!shares.isEmpty()}">
+      <table>
+        <thead><tr><th>Patient</th><th>Patient ID</th><th>Record ID</th><th>Record type</th><th>Diagnosis</th>
+          <th>Medications</th><th>Lab results</th><th>Date</th><th>Permission</th><th></th></tr></thead>
+        <tbody>
+          <tr th:each="share : ${shares}">
+            <td th:text="${share.patient.name}"></td>
+            <td th:text="${share.patientNumber}"></td>
+            <td th:text="${share.document.id}"></td>
+            <td><strong th:text="${share.document.title}"></strong><p class="muted small" th:text="${share.document.category}"></p></td>
+            <td th:text="${#strings.isEmpty(share.document.diagnosis) ? '-' : share.document.diagnosis}"></td>
+            <td th:text="${#strings.isEmpty(share.document.medications) ? '-' : share.document.medications}"></td>
+            <td th:text="${#strings.isEmpty(share.document.labResults) ? '-' : share.document.labResults}"></td>
+            <td th:text="${@fmt.date(share.document.documentDate)}"></td>
+            <td><span class="badge ok" th:text="${share.canDownload() ? 'View and download' : 'View only'}"></span>
+              <p class="muted small" th:if="${share.expiresAt != null}" th:text="|until ${@fmt.time(share.expiresAt)}|"></p></td>
+            <td><a class="button secondary" th:href="@{/shares/{id}(id=${share.id})}">View Record</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card empty" th:if="${shares.isEmpty()}"><p class="muted">No records to show.</p></div>
+  </th:block>
+</div>
+</body>
+</html>

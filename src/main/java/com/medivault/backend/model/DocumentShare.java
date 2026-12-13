@@ -36,13 +36,18 @@ public class DocumentShare {
     @Column(name = "expires_at")
     private Instant expiresAt;
 
+    @Column(name = "revoked_at")
+    private Instant revokedAt;
+
     protected DocumentShare() {
     }
 
-    public DocumentShare(Document document, Patient patient, Doctor doctor, Instant expiresAt) {
+    public DocumentShare(Document document, Patient patient, Doctor doctor, String permissionType,
+                         Instant expiresAt) {
         this.document = document;
         this.patient = patient;
         this.doctor = doctor;
+        this.permissionType = permissionType;
         this.expiresAt = expiresAt;
     }
 
@@ -50,6 +55,18 @@ public class DocumentShare {
     public Document getDocument() { return document; }
     public User getPatient() { return patient.getUser(); }
     public User getRecipient() { return doctor.getUser(); }
+    public Long getPatientNumber() { return patient.getId(); }
+    public Instant getGrantedAt() { return grantedAt; }
+    public Instant getRevokedAt() { return revokedAt; }
+    public boolean canDownload() { return permissionType.equals("DOWNLOAD"); }
+
+    // ACTIVE, EXPIRED or REVOKED.
+    public String state(Instant now) {
+        if (isActive(now)) {
+            return "ACTIVE";
+        }
+        return status.equals("REVOKED") ? "REVOKED" : "EXPIRED";
+    }
     public Instant getExpiresAt() { return expiresAt; }
 
     public boolean isActive(Instant now) {
@@ -57,6 +74,9 @@ public class DocumentShare {
     }
 
     public void revoke() {
-        status = "REVOKED";
+        if (!status.equals("REVOKED")) {
+            status = "REVOKED";
+            revokedAt = Instant.now();
+        }
     }
 }

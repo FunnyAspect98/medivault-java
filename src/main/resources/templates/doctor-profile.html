@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('My Profile')}"></head>
+<body>
+<div th:replace="~{layout :: page('profile', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head"><div><h1>My Profile</h1><p class="muted">Your registered details.</p></div></div>
+    <div class="card">
+      <dl>
+        <dt>Name</dt><dd th:text="${me.name}"></dd>
+        <dt>Email</dt><dd th:text="${me.email}"></dd>
+        <dt>Doctor ID</dt><dd th:text="${doctor.id}"></dd>
+        <dt>Registration number</dt><dd th:text="${doctor.registrationNumber == null ? 'Not recorded' : doctor.registrationNumber}"></dd>
+        <dt>Status</dt><dd th:text="${@fmt.role(doctor.status)}"></dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>Professional details</h2>
+      <form method="post" action="/doctor/profile">
+        <div class="grid2">
+          <label>Phone number<input name="phone" type="tel" required maxlength="20" th:value="${me.phone}"></label>
+          <label>Specialization<input name="specialization" required maxlength="100" th:value="${doctor.specialization}"></label>
+          <label>Qualification<input name="qualification" required maxlength="100" th:value="${doctor.qualification}"></label>
+          <label>Hospital or clinic<input name="hospital" required maxlength="200" th:value="${doctor.hospital}"></label>
+          <label>Years of experience<input name="experience" type="number" required min="0" max="70" th:value="${doctor.experience}"></label>
+        </div>
+        <button>Save changes</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Change password</h2>
+      <form method="post" action="/profile/password">
+        <label>Current password<input name="currentPassword" type="password" required maxlength="72" autocomplete="current-password"></label>
+        <label>New password<input name="newPassword" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <label>Confirm new password<input name="confirm" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <button>Change password</button>
+      </form>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

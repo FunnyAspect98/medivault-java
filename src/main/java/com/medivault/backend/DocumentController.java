@@ -85,12 +85,16 @@ public class DocumentController {
     }
 
     // The fields of the upload and edit form.
-    public record Details(String title, String category, String documentDate, String notes) {
+    public record Details(String title, String category, String documentDate, String notes,
+                          String diagnosis, String medications, String labResults) {
         public Details {
             title = Objects.requireNonNullElse(title, "").trim();
             category = Objects.requireNonNullElse(category, "").trim();
             documentDate = Objects.requireNonNullElse(documentDate, "");
             notes = Objects.requireNonNullElse(notes, "").trim();
+            diagnosis = Objects.requireNonNullElse(diagnosis, "").trim();
+            medications = Objects.requireNonNullElse(medications, "").trim();
+            labResults = Objects.requireNonNullElse(labResults, "").trim();
         }
     }
 
@@ -113,8 +117,10 @@ public class DocumentController {
         String filename = sanitizeFilename(file.getOriginalFilename(), file.getContentType());
         String storageName = UUID.randomUUID() + "-" + filename;
         fileStorage.save(storageName, file.getBytes());
-        Document saved = documentRepository.save(new Document(profiles.patient(me), form.title(), form.category(), storageName,
-                parseDate(form.documentDate()), form.notes()));
+        Document record = new Document(profiles.patient(me), form.title(), form.category(), storageName,
+                parseDate(form.documentDate()), form.notes());
+        record.updateClinical(form.diagnosis(), form.medications(), form.labResults());
+        Document saved = documentRepository.save(record);
         recordActivity("DOCUMENT_UPLOADED", me, saved.getId());
         flash.addFlashAttribute("notice", "Document uploaded.");
         return "redirect:/documents/" + saved.getId();
@@ -131,7 +137,8 @@ public class DocumentController {
         Document document = find(id, me);
         model.addAttribute("id", id);
         model.addAttribute("form", new Details(document.getTitle(), document.getCategory(),
-                document.getDocumentDate().toString(), document.getNotes()));
+                document.getDocumentDate().toString(), document.getNotes(),
+                document.getDiagnosis(), document.getMedications(), document.getLabResults()));
         return "form";
     }
 
@@ -146,6 +153,7 @@ public class DocumentController {
             return "form";
         }
         document.updateMetadata(form.title(), form.category(), parseDate(form.documentDate()), form.notes());
+        document.updateClinical(form.diagnosis(), form.medications(), form.labResults());
         documentRepository.save(document);
         flash.addFlashAttribute("notice", "Details saved.");
         return "redirect:/documents/" + id;
@@ -210,6 +218,9 @@ public class DocumentController {
         }
         if (form.title().length() > 200 || form.category().length() > 100) {
             return "Title or category is too long.";
+        }
+        if (Math.max(form.diagnosis().length(), Math.max(form.medications().length(), form.labResults().length())) > 1000) {
+            return "Diagnosis, medications and lab results can be up to 1000 characters each.";
         }
         return form.notes().length() > 500 ? "Notes can be up to 500 characters." : null;
     }

@@ -6,6 +6,7 @@ import org.springframework.boot.sql.init.DatabaseInitializationMode;
 import org.springframework.boot.sql.init.DatabaseInitializationSettings;
 import org.springframework.boot.autoconfigure.sql.init.SqlDataSourceScriptDatabaseInitializer;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
@@ -13,7 +14,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import javax.sql.DataSource;
-import java.io.ByteArrayOutputStream;
 import java.sql.ResultSet;
 import java.util.List;
 
@@ -22,27 +22,29 @@ import java.util.List;
 public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
 
     private static final Logger log = LoggerFactory.getLogger(DatabaseSetup.class);
-    private static final List<String> OLD_TABLES = List.of("documents", "document_shares", "audit_logs", "file_chunks");
+    private static final List<String> OLD_TABLES = List.of("documents", "document_shares", "audit_logs");
 
     private final DataSource dataSource;
     private final JdbcTemplate jdbc;
-    private final FileStorageService files;
 
-    public DatabaseSetup(DataSource dataSource, FileStorageService files) {
+    public DatabaseSetup(DataSource dataSource) {
         super(dataSource, settings());
         this.dataSource = dataSource;
         this.jdbc = new JdbcTemplate(dataSource);
-        this.files = files;
     }
 
     @Override
     public boolean initializeDatabase() {
         upgradeUsers();
         boolean created = super.initializeDatabase();
+        upgradeSharing();
         if (hasColumn("documents", "owner_id")) {
             copyOldData();
         }
         if (hasColumn("legacy_documents", "file_path")) {
+            renameStoredFiles();
+        }
+        if (hasColumn("legacy_file_chunks", "storage_name")) {
             restoreOldFiles();
         }
         return created;
@@ -64,17 +66,31 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
             jdbc.execute("ALTER TABLE users RENAME COLUMN id TO user_id");
         }
         if (hasColumn("users", "user_id")) {
-            addColumn("phone", "VARCHAR(20)");
-            addColumn("status", "VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'");
-            addColumn("created_at", "DATETIME(6)");
+            addColumn("users", "phone", "VARCHAR(20)");
+            addColumn("users", "status", "VARCHAR(20) NOT NULL DEFAULT 'ACTIVE'");
+            addColumn("users", "created_at", "DATETIME(6)");
             jdbc.update("UPDATE users SET created_at = CURRENT_TIMESTAMP WHERE created_at IS NULL");
             jdbc.update("UPDATE users SET role = 'PATIENT' WHERE role IS NULL");
         }
     }
 
-    private void addColumn(String name, String type) {
-        if (!hasColumn("users", name)) {
-            jdbc.execute("ALTER TABLE users ADD COLUMN " + name + " " + type);
+    // Added for the Doctor Portal. Shares made before it allowed downloading, so they keep that.
+    private void upgradeSharing() {
+        if (!hasColumn("sharingpermissions", "revoked_at")) {
+            addColumn("sharingpermissions", "revoked_at", "DATETIME(6)");
+            jdbc.update("UPDATE sharingpermissions SET permission_type = 'DOWNLOAD'");
+        }
+        jdbc.update("UPDATE doctors SET status = 'APPROVED' WHERE status = 'PENDING'");
+        try {
+            jdbc.execute("CREATE UNIQUE INDEX ux_doctors_registration ON doctors (registration_number)");
+        } catch (DataAccessException alreadyThere) {
+            log.debug("Registration numbers are already unique.");
+        }
+    }
+
+    private void addColumn(String table, String name, String type) {
+        if (!hasColumn(table, name)) {
+            jdbc.execute("ALTER TABLE " + table + " ADD COLUMN " + name + " " + type);
         }
     }
 
@@ -91,24 +107,24 @@ public class DatabaseSetup extends SqlDataSourceScriptDatabaseInitializer {
         log.info("Data moved. The old tables are kept with the prefix legacy_.");
     }
 
-    // Puts each old file in the storage folder under its new name, if it is not there yet.
+    // Puts back the files of an earlier upgrade that moved them out of the file table.
     private void restoreOldFiles() {
-        boolean inDatabase = hasColumn("legacy_file_chunks", "storage_name"); // older versions used only the folder
+        jdbc.update("INSERT INTO file_chunks (storage_name, position_index, data) "
+                + "SELECT h.document_url, c.position_index, c.data FROM legacy_file_chunks c "
+                + "JOIN legacy_documents d ON d.file_path = c.storage_name "
+                + "JOIN healthrecords h ON h.record_id = d.id "
+                + "WHERE NOT EXISTS (SELECT 1 FROM file_chunks n "
+                + "WHERE n.storage_name = h.document_url AND n.position_index = c.position_index)");
+    }
+
+    // A few old files get a new ending during the upgrade; the stored parts follow the new name.
+    private void renameStoredFiles() {
         jdbc.query("SELECT d.file_path, h.document_url FROM legacy_documents d "
-                + "JOIN healthrecords h ON h.record_id = d.id", (ResultSet row) -> {
-            String oldName = row.getString(1);
-            String newName = row.getString(2);
-            if (files.read(newName) != null) {
-                return;
-            }
-            ByteArrayOutputStream data = new ByteArrayOutputStream();
-            if (inDatabase) jdbc.query("SELECT data FROM legacy_file_chunks WHERE storage_name = ? ORDER BY position_index",
-                    (ResultSet chunk) -> data.writeBytes(chunk.getBytes(1)), oldName);
-            byte[] content = data.size() > 0 ? data.toByteArray() : files.read(oldName);
-            if (content != null) {
-                files.save(newName, content);
-            }
-        });
+                + "JOIN healthrecords h ON h.record_id = d.id WHERE d.file_path <> h.document_url",
+                (ResultSet row) -> {
+                    jdbc.update("UPDATE file_chunks SET storage_name = ? WHERE storage_name = ?",
+                            row.getString(2), row.getString(1));
+                });
     }
 
     private boolean hasColumn(String table, String column) {

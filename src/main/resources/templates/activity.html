@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Activity')}"></head>
+<head th:replace="~{layout :: pageHead('Activity')}"></head>
 <body>
 <div th:replace="~{layout :: page('activity', ~{::content})}">
   <th:block th:fragment="content">

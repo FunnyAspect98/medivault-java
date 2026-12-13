@@ -63,8 +63,8 @@ class MigrationTest {
 
     @Test
     void oldAccountsRecordsSharesAndFilesStillWork() throws Exception {
-        MockHttpSession patient = signIn("old@example.test");
-        MockHttpSession doctor = signIn("olddoc@example.test");
+        MockHttpSession patient = signIn("/login", "old@example.test", "/");
+        MockHttpSession doctor = signIn("/doctor/login", "olddoc@example.test", "/doctor");
 
         page(patient, "/documents/5").andExpect(content().string(containsString("Old scan")))
                 .andExpect(content().string(containsString("Hospital or doctor: City Clinic")))
@@ -87,9 +87,9 @@ class MigrationTest {
         return jdbc.queryForObject("SELECT COUNT(*) FROM " + table, Integer.class);
     }
 
-    private MockHttpSession signIn(String email) throws Exception {
-        return (MockHttpSession) mvc.perform(post("/login").param("email", email).param("password", "old-password-123"))
-                .andExpect(redirectedUrl("/")).andReturn().getRequest().getSession(false);
+    private MockHttpSession signIn(String form, String email, String home) throws Exception {
+        return (MockHttpSession) mvc.perform(post(form).param("email", email).param("password", "old-password-123"))
+                .andExpect(redirectedUrl(home)).andReturn().getRequest().getSession(false);
     }
 
     private ResultActions page(MockHttpSession session, String path) throws Exception {

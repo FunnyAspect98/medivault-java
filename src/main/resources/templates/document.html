@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head(${document.title})}"></head>
+<head th:replace="~{layout :: pageHead(${document.title})}"></head>
 <body>
 <div th:replace="~{layout :: page('documents', ~{::content})}">
   <th:block th:fragment="content">
@@ -23,11 +23,24 @@
             <dt>Size</dt><dd th:text="${@fmt.size(document.storedName)}"></dd>
           </dl>
         </div>
+        <div class="card" th:if="${!#strings.isEmpty(document.diagnosis) or !#strings.isEmpty(document.medications) or !#strings.isEmpty(document.labResults)}">
+          <dl>
+            <dt>Diagnosis</dt><dd th:text="${document.diagnosis}"></dd>
+            <dt>Medications</dt><dd th:text="${document.medications}"></dd>
+            <dt>Lab results</dt><dd th:text="${document.labResults}"></dd>
+          </dl>
+        </div>
         <div class="card"><h2>Notes</h2><p class="muted" th:text="${#strings.isEmpty(document.notes) ? 'No notes.' : document.notes}"></p></div>
         <div class="card" id="share">
           <h2>Share with a doctor</h2>
           <form method="post" th:action="@{/documents/{id}/share(id=${document.id})}">
             <label>Doctor's email address<input name="email" type="email" required></label>
+            <label>Permission
+              <select name="permissionType">
+                <option value="VIEW">View only</option>
+                <option value="DOWNLOAD">View and download</option>
+              </select>
+            </label>
             <label>Access ends (clear for no end date)<input name="expires" type="datetime-local" th:value="${@fmt.nextWeek()}"></label>
             <button>Share</button>
           </form>

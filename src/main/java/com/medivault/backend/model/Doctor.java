@@ -15,6 +15,16 @@ public class Doctor {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private User user;
 
+    private String specialization;
+    private String qualification;
+
+    @Column(name = "registration_number", unique = true)
+    private String registrationNumber;
+
+    private String hospital;
+    private Integer experience;
+
+    // APPROVED, or INACTIVE once an administrator takes the doctor role away.
     @Column(nullable = false)
     private String status = "APPROVED";
 
@@ -25,7 +35,26 @@ public class Doctor {
         this.user = user;
     }
 
+    public void register(String registrationNumber) {
+        this.registrationNumber = registrationNumber;
+    }
+
+    public void updateProfile(String specialization, String qualification, String hospital, Integer experience) {
+        this.specialization = specialization;
+        this.qualification = qualification;
+        this.hospital = hospital;
+        this.experience = experience;
+    }
+
+    public Long getId() { return id; }
     public User getUser() { return user; }
+    public String getSpecialization() { return specialization; }
+    public String getQualification() { return qualification; }
+    public String getRegistrationNumber() { return registrationNumber; }
+    public String getHospital() { return hospital; }
+    public Integer getExperience() { return experience; }
+    public String getStatus() { return status; }
+
     public void setStatus(String status) {
         this.status = status;
     }

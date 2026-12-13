@@ -2,7 +2,7 @@
 <!-- Shared parts: page frame, file preview and document row. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 
-<head th:fragment="head(title)">
+<head th:fragment="pageHead(title)">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="|${title} - MediVault|">MediVault</title>
@@ -10,16 +10,31 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 
+<head th:fragment="liveHead(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="30">
+  <title th:text="|${title} - MediVault|">MediVault</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
 <body>
-<div th:fragment="page(active, content)" class="shell">
+<div th:fragment="page(active, content)" class="shell" th:classappend="${me.role.name() == 'DOCTOR'} ? 'portal'">
   <header class="sidebar">
     <div class="brand"><img src="/logo.svg" alt="">MediVault</div>
-    <nav aria-label="Main">
+    <nav aria-label="Main" th:if="${me.role.name() == 'DOCTOR'}">
+      <a href="/doctor" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Dashboard</a>
+      <a href="/doctor/records" th:attr="aria-current=${active == 'records' ? 'page' : null}">Shared Patient Records</a>
+      <a href="/doctor/profile" th:attr="aria-current=${active == 'profile' ? 'page' : null}">My Profile</a>
+      <a href="/doctor/notifications" th:attr="aria-current=${active == 'notifications' ? 'page' : null}"
+         th:text="${unread != null and unread > 0} ? |Notifications (${unread})| : 'Notifications'">Notifications</a>
+    </nav>
+    <nav aria-label="Main" th:unless="${me.role.name() == 'DOCTOR'}">
       <a href="/" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Dashboard</a>
       <a href="/documents" th:attr="aria-current=${active == 'documents' ? 'page' : null}">My documents</a>
       <a href="/upload" th:attr="aria-current=${active == 'upload' ? 'page' : null}">Upload</a>
-      <a href="/shared" th:attr="aria-current=${active == 'shared' ? 'page' : null}"
-         th:text="${me.role.name() == 'DOCTOR' ? 'Shared with me' : 'Shared'}">Shared</a>
+      <a href="/access" th:attr="aria-current=${active == 'access' ? 'page' : null}">Doctor access</a>
       <a href="/activity" th:attr="aria-current=${active == 'activity' ? 'page' : null}">Activity</a>
       <a href="/users" th:if="${me.role.name() == 'ADMINISTRATOR'}"
          th:attr="aria-current=${active == 'users' ? 'page' : null}">Users</a>

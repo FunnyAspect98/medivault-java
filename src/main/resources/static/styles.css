@@ -111,3 +111,32 @@ summary { cursor: pointer; font-weight: 600; }
 details form { margin-top: .75rem; }
 .danger-text { color: var(--danger); }
 main form.actions { display: flex; }
+
+/* Doctor Portal: white with teal and blue, whatever the device's theme. */
+.portal {
+  color-scheme: light; --bg: #fff; --surface: #fff; --text: #0f2733; --muted: #56707d; --line: #d5e5ea;
+  --brand: #0f766e; --brand-dark: #1d4ed8; --brand-soft: #e0f2f1; --on-brand: #fff; --danger: #b91c1c;
+  --ok: #137a4b; --ok-soft: #e4f5ec; background: var(--bg); color: var(--text);
+}
+.portal .sidebar { background: #f2f9fa; }
+.solo { max-width: 760px; margin: 0 auto; min-height: 100vh; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; border: 1px solid var(--line); border-radius: 12px; }
+.tabs a { padding: .5rem; text-align: center; border-radius: 9px; font-weight: 600; color: var(--muted); }
+.tabs a[aria-current="page"] { background: var(--brand-soft); color: var(--brand); }
+.badge.warn { background: #fef3c7; color: #92400e; }
+.badge.bad { background: #fee2e2; color: #991b1b; }
+.toolbar.two { grid-template-columns: 1fr auto; margin-bottom: 1rem; }
+.toolbar.three { grid-template-columns: 1fr 240px auto; }
+.table { overflow-x: auto; padding: 0; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: .7rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+fieldset { border: 1px solid var(--line); border-radius: 12px; display: grid; gap: .5rem; padding: .75rem 1rem; }
+legend { font-weight: 700; padding: 0 .35rem; }
+.choice { display: flex; align-items: flex-start; gap: .75rem; font-weight: 400; }
+.choice input { width: auto; min-height: 0; margin-top: .3rem; }
+.choice span span { display: block; }
+@media (max-width: 880px) {
+  .toolbar.two, .toolbar.three { grid-template-columns: minmax(0, 1fr); }
+}
+body:has(> .solo.portal) { background: #fff; }

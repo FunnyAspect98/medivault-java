@@ -54,9 +54,14 @@ public class User {
     public String getName() { return name; }
     public String getEmail() { return email; }
     public String getPasswordHash() { return passwordHash; }
+    public String getPhone() { return phone; }
     public UserRole getRole() { return role == null ? UserRole.PATIENT : role; }
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public void setRole(UserRole role) {

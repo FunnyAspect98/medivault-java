@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('Doctor registration')}"></head>
+<body>
+<main class="solo portal">
+  <div class="brand"><img src="/logo.svg" alt="">MediVault</div>
+  <div><h1>Doctor registration</h1><p class="muted">Patients can share records with you as soon as you have registered.</p></div>
+  <p class="flash bad" role="alert" th:if="${error}" th:text="${error}"></p>
+  <div class="card">
+    <form method="post" action="/doctor/register">
+      <div class="grid2">
+        <label>Full name<input name="name" required maxlength="100" th:value="${form?.name}"></label>
+        <label>Email address<input name="email" type="email" required maxlength="254" th:value="${form?.email}"></label>
+        <label>Password<input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <label>Confirm password<input name="confirm" type="password" required maxlength="72" autocomplete="new-password"></label>
+        <label>Phone number<input name="phone" type="tel" required maxlength="20" th:value="${form?.phone}"></label>
+        <label>Specialization<input name="specialization" required maxlength="100" th:value="${form?.specialization}"></label>
+        <label>Qualification<input name="qualification" required maxlength="100" th:value="${form?.qualification}"></label>
+        <label>Medical registration number<input name="registrationNumber" required maxlength="50" th:value="${form?.registrationNumber}"></label>
+        <label>Hospital or clinic<input name="hospital" required maxlength="200" th:value="${form?.hospital}"></label>
+        <label>Years of experience<input name="experience" type="number" required min="0" max="70" th:value="${form?.experience}"></label>
+      </div>
+      <button>Register</button>
+    </form>
+  </div>
+  <p class="muted">Already registered? <a href="/doctor/login">Doctor Login</a></p>
+</main>
+</body>
+</html>

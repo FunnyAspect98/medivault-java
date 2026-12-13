@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head('Something went wrong')}"></head>
+<head th:replace="~{layout :: pageHead('Something went wrong')}"></head>
 <body>
 <div class="boot">
   <h1 th:text="${status == 404 ? 'Page not found' : (status == 403 ? 'Access denied' : 'Something went wrong')}"></h1>

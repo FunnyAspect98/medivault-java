@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('Confirm access')}"></head>
+<body>
+<div th:replace="~{layout :: page('access', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head"><div><h1>Confirm access</h1><p class="muted">Check the details before granting.</p></div></div>
+    <div class="card">
+      <dl>
+        <dt>Doctor</dt><dd th:text="${doctorName}"></dd>
+        <dt>Permission</dt><dd th:text="${permissionType == 'DOWNLOAD'} ? 'View and download' : 'View only'"></dd>
+        <dt>Access ends</dt><dd th:text="${expiry == null} ? 'No end date' : ${@fmt.time(expiry)}"></dd>
+      </dl>
+      <ul><li th:each="record : ${records}" th:text="${record.title}"></li></ul>
+      <form method="post" action="/access/grant">
+        <input type="hidden" name="doctorId" th:value="${doctorId}">
+        <input type="hidden" name="recordIds" th:each="record : ${records}" th:value="${record.id}">
+        <input type="hidden" name="permissionType" th:value="${permissionType}">
+        <input type="hidden" name="expires" th:value="${expires}">
+        <div class="actions"><button>Grant access</button><a class="button secondary" href="/access">Cancel</a></div>
+      </form>
+    </div>
+  </th:block>
+</div>
+</body>
+</html>

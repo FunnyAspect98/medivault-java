@@ -54,7 +54,7 @@ class WebsiteTest {
         mvc.perform(get("/api/health")).andExpect(content().string("MediVault backend is running"));
 
         MockHttpSession someone = register("Every Page", "pages@example.test");
-        for (String path : new String[]{"/", "/documents", "/upload", "/shared", "/activity", "/profile"}) {
+        for (String path : new String[]{"/", "/documents", "/upload", "/access", "/activity", "/profile"}) {
             page(someone, path).andExpect(status().isOk()).andExpect(content().string(not(containsString("<script"))));
         }
         page(someone, "/users").andExpect(status().isForbidden());
@@ -127,13 +127,29 @@ class WebsiteTest {
     }
 
     @Test
+    void doctorCanViewASharedImage() throws Exception {
+        MockHttpSession patient = register("Img", "img@example.test");
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 1, 2, 3};
+        mvc.perform(multipart("/upload").file(new MockMultipartFile("file", "scan.png", "image/png", png))
+                .param("title", "Scan").param("category", "Lab Reports").param("documentDate", "2026-01-15")
+                .session(patient)).andExpect(status().is3xxRedirection());
+        share(patient, latestDocument(), "doctor@demo.test", "");
+        long shareId = shares.findAll().stream().mapToLong(s -> s.getId()).max().orElseThrow();
+
+        MockHttpSession doctor = doctorSignIn("doctor@demo.test", "test-only-demo-password");
+        page(doctor, "/shares/" + shareId).andExpect(content().string(containsString("<img src=\"/shares/" + shareId + "/view")));
+        page(doctor, "/shares/" + shareId + "/view").andExpect(content().contentType("image/png"))
+                .andExpect(content().bytes(png));
+    }
+
+    @Test
     void demoAccountsCanSignIn() throws Exception {
         var patient = users.findByEmailIgnoreCase("patient@demo.test").orElseThrow();
         patient.setPasswordHash("changed");
         users.save(patient);
         setup.run(null); // a restart puts the demo password back
         signIn("patient@demo.test", "test-only-demo-password").andExpect(redirectedUrl("/"));
-        signIn("doctor@demo.test", "test-only-demo-password").andExpect(redirectedUrl("/"));
+        doctorSignIn("doctor@demo.test", "test-only-demo-password");
     }
 
     @Test
@@ -146,7 +162,7 @@ class WebsiteTest {
         long id = latestDocument();
 
         share(patient, id, "doc@example.test", "")
-                .andExpect(flash().attribute("error", "Records can only be shared with an authorized doctor."));
+                .andExpect(flash().attribute("error", "That is not a doctor's account. Records can only be shared with doctors."));
         long doctorId = users.findByEmailIgnoreCase("doc@example.test").orElseThrow().getId();
         role(patient, doctorId, "DOCTOR").andExpect(status().isForbidden());
         role(admin, doctorId, "DOCTOR").andExpect(flash().attribute("notice", "Role updated."));
@@ -160,8 +176,8 @@ class WebsiteTest {
         assertEquals(1, shares.findAll().stream().filter(s -> s.isActive(Instant.now())).count());
         long shareId = shares.findAll().stream().filter(s -> s.isActive(Instant.now())).findFirst().orElseThrow().getId();
 
-        page(patient, "/shared").andExpect(content().string(containsString("to doc@example.test")));
-        page(doctor, "/shared").andExpect(content().string(containsString("from pat@example.test")));
+        page(patient, "/access").andExpect(content().string(containsString("to doc@example.test")));
+        page(doctor, "/doctor/records").andExpect(content().string(containsString("Pat")));
         page(doctor, "/shares/" + shareId).andExpect(status().isOk());
         page(doctor, "/shares/" + shareId + "/view").andExpect(content().bytes(PDF));
         page(patient, "/shares/" + shareId + "/download").andExpect(status().isNotFound());
@@ -175,7 +191,7 @@ class WebsiteTest {
 
         share(patient, id, "doc@example.test", "");
         role(admin, doctorId, "PATIENT");
-        page(patient, "/shared").andExpect(content().string(containsString("No active shares.")));
+        assertEquals(0, shares.findAllByDoctorUserIdOrderByGrantedAtDesc(doctorId).stream().filter(s -> s.isActive(Instant.now())).count());
     }
 
     private MockHttpSession register(String name, String email) throws Exception {
@@ -186,6 +202,11 @@ class WebsiteTest {
 
     private ResultActions signIn(String email, String password) throws Exception {
         return mvc.perform(post("/login").param("email", email).param("password", password));
+    }
+
+    private MockHttpSession doctorSignIn(String email, String password) throws Exception {
+        return (MockHttpSession) mvc.perform(post("/doctor/login").param("email", email).param("password", password))
+                .andExpect(redirectedUrl("/doctor")).andReturn().getRequest().getSession(false);
     }
 
     private ResultActions page(MockHttpSession session, String path) throws Exception {

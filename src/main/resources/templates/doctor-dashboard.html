@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: liveHead('Doctor Dashboard')}"></head>
+<body>
+<div th:replace="~{layout :: page('dashboard', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head"><div><h1 th:text="|Hello, ${me.name}|"></h1><p class="muted">Records your patients have shared with you.</p></div>
+      <a class="button" href="/doctor/records">View records</a></div>
+    <div class="stats">
+      <div class="card stat"><strong th:text="${patientCount}"></strong><span class="muted">Patients sharing with you</span></div>
+      <div class="card stat"><strong th:text="${recordCount}"></strong><span class="muted">Accessible records</span></div>
+      <div class="card stat"><strong th:text="${unread}"></strong><span class="muted">Unread notifications</span></div>
+    </div>
+    <h2>Recently shared</h2>
+    <div class="list">
+      <article class="card row" th:each="share : ${recent}">
+        <div class="info"><strong th:text="${share.document.title}"></strong>
+          <p class="muted small" th:text="|${share.patient.name} · ${@fmt.time(share.grantedAt)}|"></p></div>
+        <a class="button secondary" th:href="@{/shares/{id}(id=${share.id})}">View Record</a>
+      </article>
+    </div>
+    <div class="card empty" th:if="${recent.isEmpty()}"><p class="muted">Nothing has been shared with you yet.</p></div>
+    <h2>Recently revoked</h2>
+    <div class="list">
+      <article class="card row" th:each="share : ${revoked}">
+        <div class="info"><strong th:text="${share.patient.name}"></strong>
+          <p class="muted small" th:text="|Access to a record ended · ${@fmt.time(share.revokedAt)}|"></p></div>
+        <span class="badge bad">Revoked</span>
+      </article>
+    </div>
+    <div class="card empty" th:if="${revoked.isEmpty()}"><p class="muted">No permissions have been revoked.</p></div>
+  </th:block>
+</div>
+</body>
+</html>

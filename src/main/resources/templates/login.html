@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{layout :: head(${registering} ? 'Create account' : 'Sign in')}"></head>
+<head th:replace="~{layout :: pageHead(${registering == true} ? 'Create account' : (${doctorLogin == true} ? 'Doctor Login' : 'Sign in'))}"></head>
 <body>
 <div class="auth">
   <section class="hero">
@@ -15,13 +15,17 @@
   <main class="auth-panel">
     <div class="auth-box">
       <div class="brand"><img src="/logo.svg" alt="">MediVault</div>
+      <nav class="tabs" aria-label="Type of account" th:unless="${registering == true}">
+        <a href="/login" th:attr="aria-current=${doctorLogin == true ? null : 'page'}">Patient Login</a>
+        <a href="/doctor/login" th:attr="aria-current=${doctorLogin == true ? 'page' : null}">Doctor Login</a>
+      </nav>
       <div>
-        <h1 th:text="${registering} ? 'Create your account' : 'Sign in to your vault'"></h1>
-        <p class="muted" th:text="${registering} ? 'Use a password of at least 8 characters.' : 'Access your medical documents.'"></p>
+        <h1 th:text="${registering == true} ? 'Create your account' : (${doctorLogin == true} ? 'Doctor Portal' : 'Sign in to your vault')"></h1>
+        <p class="muted" th:text="${registering == true} ? 'Use a password of at least 8 characters.' : (${doctorLogin == true} ? 'Sign in with your registered doctor account.' : 'Access your medical documents.')"></p>
       </div>
       <p class="flash bad" role="alert" th:if="${error}" th:text="${error}"></p>
-      <form method="post" th:action="${registering} ? '/register' : '/login'">
-        <label th:if="${registering}">Full name
+      <form method="post" th:action="${registering == true} ? '/register' : (${doctorLogin == true} ? '/doctor/login' : '/login')">
+        <label th:if="${registering == true}">Full name
           <input name="name" required maxlength="100" autocomplete="name" th:value="${name}">
         </label>
         <label>Email address
@@ -29,15 +33,16 @@
         </label>
         <label>Password
           <input name="password" type="password" required minlength="8" maxlength="72"
-                 th:autocomplete="${registering} ? 'new-password' : 'current-password'">
+                 th:autocomplete="${registering == true} ? 'new-password' : 'current-password'">
         </label>
-        <label th:if="${registering}">Confirm password
+        <label th:if="${registering == true}">Confirm password
           <input name="confirm" type="password" required maxlength="72" autocomplete="new-password">
         </label>
-        <button th:text="${registering} ? 'Create account' : 'Sign in'"></button>
+        <button th:text="${registering == true} ? 'Create account' : 'Sign in'"></button>
       </form>
-      <p class="muted" th:if="${registering}">Already have an account? <a href="/login">Sign in</a></p>
-      <p class="muted" th:unless="${registering}">New to MediVault? <a href="/register">Create account</a></p>
+      <p class="muted" th:if="${registering == true}">Already have an account? <a href="/login">Sign in</a></p>
+      <p class="muted" th:if="${registering != true and doctorLogin != true}">New to MediVault? <a href="/register">Create account</a></p>
+      <p class="muted" th:if="${doctorLogin == true}">New doctor? <a href="/doctor/register">Register as a doctor</a></p>
     </div>
   </main>
 </div>

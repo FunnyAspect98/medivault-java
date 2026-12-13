@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: pageHead('Manage Doctor Access')}"></head>
+<body>
+<div th:replace="~{layout :: page('access', ~{::content})}">
+  <th:block th:fragment="content">
+    <div class="head"><div><h1>Manage Doctor Access</h1><p class="muted">Sharing permissions for your records. You can revoke access at any time.</p></div></div>
+    <div class="card">
+      <h2>Grant permission</h2>
+      <form class="toolbar two" method="get" action="/access">
+        <input type="search" name="search" th:value="${search}" placeholder="Search doctors by name, specialization or hospital" aria-label="Search doctors">
+        <button class="secondary">Search doctors</button>
+      </form>
+      <p class="muted" th:if="${doctors.isEmpty()}">No approved doctor matches that search.</p>
+      <form method="post" action="/access/confirm" th:if="${!doctors.isEmpty()}">
+        <fieldset><legend>1. Choose a doctor</legend>
+          <label class="choice" th:each="doctor : ${doctors}">
+            <input type="radio" name="doctorId" th:value="${doctor.id}" required>
+            <span><strong th:text="${doctor.user.name}"></strong>
+              <span class="muted small" th:text="|${doctor.specialization ?: 'Specialization not given'} · ${doctor.qualification ?: 'Qualification not given'} · ${doctor.hospital ?: 'Hospital not given'}|"></span></span>
+          </label>
+        </fieldset>
+        <fieldset><legend>2. Choose records</legend>
+          <label class="choice" th:each="record : ${records}">
+            <input type="checkbox" name="recordIds" th:value="${record.id}">
+            <span><strong th:text="${record.title}"></strong>
+              <span class="muted small" th:text="|${record.category} · ${@fmt.date(record.documentDate)}|"></span></span>
+          </label>
+          <p class="muted" th:if="${records.isEmpty()}">Upload a record first.</p>
+        </fieldset>
+        <div class="grid2">
+          <label>3. Permission type
+            <select name="permissionType"><option value="VIEW">View only</option><option value="DOWNLOAD">View and download</option></select>
+          </label>
+          <label>4. Access ends (clear for no end date)<input name="expires" type="datetime-local" th:value="${@fmt.nextWeek()}"></label>
+        </div>
+        <button th:disabled="${records.isEmpty()}">Review and confirm</button>
+      </form>
+    </div>
+    <h2>Who has access, and history</h2>
+    <div class="list">
+      <article class="card row" th:each="share : ${shares}" th:with="state=${share.state(now)}">
+        <div class="info">
+          <strong th:text="${share.recipient.name}"></strong>
+          <p class="muted small" th:text="|${share.document.title} · to ${share.recipient.email} · ${share.canDownload() ? 'view and download' : 'view only'}|"></p>
+          <p class="muted small">
+            <span th:text="|Granted ${@fmt.time(share.grantedAt)}|"></span>
+            <span th:if="${share.expiresAt != null}" th:text="|· ends ${@fmt.time(share.expiresAt)}|"></span>
+            <span th:if="${share.revokedAt != null}" th:text="|· revoked ${@fmt.time(share.revokedAt)}|"></span>
+          </p>
+          <span class="badge" th:classappend="${state == 'ACTIVE'} ? 'ok' : 'bad'" th:text="${@fmt.role(state)}"></span>
+        </div>
+        <details th:if="${state == 'ACTIVE'}">
+          <summary class="button secondary">Revoke Access</summary>
+          <form method="post" th:action="@{/shares/{id}/revoke(id=${share.id})}">
+            <button class="danger">Yes, revoke now</button>
+          </form>
+        </details>
+      </article>
+    </div>
+    <div class="card empty" th:if="${shares.isEmpty()}"><p class="muted">You have not shared anything yet.</p></div>
+  </th:block>
+</div>
+</body>
+</html>

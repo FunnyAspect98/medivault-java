@@ -33,19 +33,28 @@ public class AuthController {
     private final AuditLogRepository auditLogRepository;
     private final DocumentRepository documentRepository;
     private final Profiles profiles;
+    private final AuditTrail audit;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private final LoginLimiter loginLimiter = new LoginLimiter();
 
     public AuthController(UserRepository userRepository, AuditLogRepository auditLogRepository,
-                          DocumentRepository documentRepository, Profiles profiles) {
+                          DocumentRepository documentRepository, Profiles profiles,
+                          AuditTrail audit) {
         this.userRepository = userRepository;
         this.auditLogRepository = auditLogRepository;
         this.documentRepository = documentRepository;
         this.profiles = profiles;
+        this.audit = audit;
     }
 
     @GetMapping("/login")
     public String loginPage() {
+        return "login";
+    }
+
+    @GetMapping("/doctor/login")
+    public String doctorLoginPage(Model model) {
+        model.addAttribute("doctorLogin", true);
         return "login";
     }
 
@@ -88,6 +97,19 @@ public class AuthController {
     @PostMapping("/login")
     public String login(@RequestParam String email, @RequestParam String password,
                         HttpServletRequest request, Model model) {
+        return signInAs(false, email, password, request, model);
+    }
+
+    @PostMapping("/doctor/login")
+    public String doctorLogin(@RequestParam String email, @RequestParam String password,
+                              HttpServletRequest request, Model model) {
+        return signInAs(true, email, password, request, model);
+    }
+
+    // Both forms check the password the same way; each accepts only its own kind of account.
+    private String signInAs(boolean doctorLogin, String email, String password,
+                            HttpServletRequest request, Model model) {
+        model.addAttribute("doctorLogin", doctorLogin);
         String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
         String attemptKey = cleanEmail + "|" + request.getRemoteAddr();
         model.addAttribute("email", email);
@@ -103,7 +125,17 @@ public class AuthController {
             return "login";
         }
         loginLimiter.reset(attemptKey);
-        return signIn(user, request);
+        if (doctorLogin != (user.getRole() == UserRole.DOCTOR)) {
+            model.addAttribute("error", doctorLogin ? "This is not a doctor account. Use Patient Login."
+                    : "This is a doctor account. Use Doctor Login.");
+            return "login";
+        }
+        String next = signIn(user, request);
+        if (doctorLogin) {
+            audit.record(user, "DOCTOR_LOGIN", "users", user.getId(), null);
+            return "redirect:/doctor";
+        }
+        return next;
     }
 
     @PostMapping("/logout")
@@ -154,7 +186,7 @@ public class AuthController {
             request.changeSessionId();
             flash.addFlashAttribute("notice", "Password changed.");
         }
-        return "redirect:/profile";
+        return me.getRole() == UserRole.DOCTOR ? "redirect:/doctor/profile" : "redirect:/profile";
     }
 
     // A new session id after sign-in stops session fixation.

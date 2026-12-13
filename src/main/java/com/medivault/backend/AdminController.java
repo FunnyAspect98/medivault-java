@@ -20,7 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.Instant;
 import java.util.Objects;
 
-// Lets an administrator approve doctors and manage roles.
+// Lets an administrator manage roles.
 @Controller
 public class AdminController {
 
@@ -29,7 +29,7 @@ public class AdminController {
     private final Profiles profiles;
     private final DocumentShareRepository shareRepository;
 
-    public AdminController(UserRepository userRepository, AuditTrail audit, Profiles profiles,
+    public AdminController(UserRepository userRepository, AuditTrail audit, Profiles profiles, 
                            DocumentShareRepository shareRepository) {
         this.userRepository = userRepository;
         this.audit = audit;

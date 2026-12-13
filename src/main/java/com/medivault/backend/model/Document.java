@@ -37,6 +37,12 @@ public class Document {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    private String diagnosis;
+    private String medications;
+
+    @Column(name = "lab_results")
+    private String labResults;
+
     protected Document() {
     }
 
@@ -54,6 +60,17 @@ public class Document {
     public String getStoredName() { return storedName; }
     public String getFilename() { return storedName.substring(37); }
     public String getNotes() { return notes; }
+    public String getDiagnosis() { return diagnosis; }
+    public String getMedications() { return medications; }
+    public String getLabResults() { return labResults; }
+    public Patient getPatient() { return patient; }
+
+    public void updateClinical(String diagnosis, String medications, String labResults) {
+        this.diagnosis = diagnosis;
+        this.medications = medications;
+        this.labResults = labResults;
+    }
+
     public LocalDate getDocumentDate() { return LocalDate.ofInstant(createdAt, ZoneOffset.UTC); }
     public Instant getUpdatedAt() { return updatedAt; }
 
