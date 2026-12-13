@@ -33,6 +33,7 @@ class WebsiteTest {
     private static final byte[] PDF = "%PDF-1.4 test".getBytes();
 
     @Autowired private MockMvc mvc;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
     @Autowired private AccountInitializer setup;
     @Autowired private UserRepository users;
     @Autowired private DocumentRepository documents;
@@ -140,6 +141,26 @@ class WebsiteTest {
         page(doctor, "/shares/" + shareId).andExpect(content().string(containsString("<img src=\"/shares/" + shareId + "/view")));
         page(doctor, "/shares/" + shareId + "/view").andExpect(content().contentType("image/png"))
                 .andExpect(content().bytes(png));
+    }
+
+    @Test
+    void patientDetailsAreSavedInTheDatabase() throws Exception {
+        MockHttpSession patient = register("Details", "details@example.test");
+        mvc.perform(post("/profile/details").session(patient).param("phone", "98765 43210")
+                        .param("dateOfBirth", "2005-04-12").param("gender", "Male").param("bloodGroup", "O+")
+                        .param("address", "Sion, Mumbai").param("emergencyContactName", "Asha")
+                        .param("emergencyContactPhone", "91234 56789").param("emergencyContactRelation", "Mother")
+                        .param("allergies", "Penicillin").param("medicalHistory", ""))
+                .andExpect(flash().attribute("notice", "Details saved."));
+        var row = jdbc.queryForMap("SELECT p.*, u.phone FROM patients p JOIN users u ON u.user_id = p.user_id "
+                + "WHERE u.email = 'details@example.test'");
+        assertEquals("2005-04-12", row.get("date_of_birth").toString());
+        assertEquals("O+", row.get("blood_group"));
+        assertEquals("Mother", row.get("emergency_contact_relation"));
+        assertEquals("Penicillin", row.get("allergies"));
+        assertEquals("98765 43210", row.get("phone"));
+        assertEquals(null, row.get("medical_history")); // left blank
+        page(patient, "/profile").andExpect(content().string(containsString("Penicillin")));
     }
 
     @Test

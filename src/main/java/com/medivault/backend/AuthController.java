@@ -4,6 +4,7 @@ import com.medivault.backend.model.User;
 import com.medivault.backend.model.UserRole;
 import com.medivault.backend.model.AuditLog;
 import com.medivault.backend.model.Document;
+import com.medivault.backend.model.Patient;
 import com.medivault.backend.repository.AuditLogRepository;
 import com.medivault.backend.repository.DocumentRepository;
 import com.medivault.backend.repository.UserRepository;
@@ -15,12 +16,16 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -145,8 +150,63 @@ public class AuthController {
     }
 
     @GetMapping("/profile")
-    public String profile() {
+    public String profile(@RequestAttribute("me") User me, Model model) {
+        model.addAttribute("patient", profiles.patient(me));
         return "profile";
+    }
+
+    // What a patient types in the medical details form.
+    public record PatientDetails(String phone, String dateOfBirth, String gender, String bloodGroup, String address,
+                                 String emergencyContactName, String emergencyContactPhone,
+                                 String emergencyContactRelation, String allergies, String medicalHistory) {
+    }
+
+    @Transactional
+    @PostMapping("/profile/details")
+    public String saveDetails(@RequestAttribute("me") User me, @ModelAttribute PatientDetails details,
+                              RedirectAttributes flash) {
+        LocalDate birthday = null;
+        String problem = null;
+        try {
+            if (blankToNull(details.dateOfBirth()) != null) {
+                birthday = LocalDate.parse(details.dateOfBirth());
+            }
+        } catch (DateTimeParseException exception) {
+            problem = "Enter a valid date of birth.";
+        }
+        if (birthday != null && birthday.isAfter(LocalDate.now())) {
+            problem = "The date of birth cannot be in the future.";
+        }
+        if (tooLong(20, details.phone(), details.gender(), details.emergencyContactPhone())
+                || tooLong(5, details.bloodGroup())
+                || tooLong(50, details.emergencyContactRelation())
+                || tooLong(255, details.emergencyContactName())
+                || tooLong(500, details.address())
+                || tooLong(2000, details.allergies(), details.medicalHistory())) {
+            problem = "One of the details is too long.";
+        }
+        if (problem != null) {
+            flash.addFlashAttribute("error", problem);
+            return "redirect:/profile";
+        }
+        Patient patient = profiles.patient(me);
+        patient.updateDetails(birthday, blankToNull(details.gender()), blankToNull(details.bloodGroup()),
+                blankToNull(details.address()), blankToNull(details.emergencyContactName()),
+                blankToNull(details.emergencyContactPhone()), blankToNull(details.emergencyContactRelation()),
+                blankToNull(details.allergies()), blankToNull(details.medicalHistory()));
+        me.setPhone(blankToNull(details.phone()));
+        userRepository.save(me);
+        audit.record(me, "PATIENT_PROFILE_UPDATED", "users", me.getId(), null);
+        flash.addFlashAttribute("notice", "Details saved.");
+        return "redirect:/profile";
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private static boolean tooLong(int limit, String... values) {
+        return Arrays.stream(values).anyMatch(value -> value != null && value.trim().length() > limit);
     }
 
     @GetMapping("/activity")

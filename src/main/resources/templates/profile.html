@@ -12,6 +12,34 @@
         <dt>Role</dt><dd th:text="${@fmt.role(me.role)}"></dd>
       </dl>
     </div>
+    <div class="card">
+      <h2>Medical details</h2>
+      <form method="post" action="/profile/details">
+        <div class="grid2">
+          <label>Phone number<input name="phone" type="tel" maxlength="20" th:value="${me.phone}"></label>
+          <label>Date of birth<input name="dateOfBirth" type="date" th:max="${@fmt.today()}" th:value="${patient.dateOfBirth}"></label>
+          <label>Gender
+            <select name="gender">
+              <option value="">Not given</option>
+              <option th:each="value : ${ {'Female', 'Male', 'Other'} }" th:text="${value}" th:selected="${value == patient.gender}"></option>
+            </select>
+          </label>
+          <label>Blood group
+            <select name="bloodGroup">
+              <option value="">Not given</option>
+              <option th:each="value : ${ {'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'} }" th:text="${value}" th:selected="${value == patient.bloodGroup}"></option>
+            </select>
+          </label>
+          <label class="wide">Address<textarea name="address" maxlength="500" th:text="${patient.address}"></textarea></label>
+          <label>Emergency contact name<input name="emergencyContactName" maxlength="255" th:value="${patient.emergencyContactName}"></label>
+          <label>Emergency contact phone<input name="emergencyContactPhone" type="tel" maxlength="20" th:value="${patient.emergencyContactPhone}"></label>
+          <label class="wide">Relation to you<input name="emergencyContactRelation" maxlength="50" th:value="${patient.emergencyContactRelation}"></label>
+          <label class="wide">Allergies<textarea name="allergies" maxlength="2000" th:text="${patient.allergies}"></textarea></label>
+          <label class="wide">Medical history<textarea name="medicalHistory" maxlength="2000" th:text="${patient.medicalHistory}"></textarea></label>
+        </div>
+        <button>Save details</button>
+      </form>
+    </div>
     <div class="card list">
       <h2>Change password</h2>
       <form method="post" action="/profile/password">

@@ -27,7 +27,8 @@ public class DisplayFormat {
             Map.entry("SHARE_REVOKED", "Access revoked"), Map.entry("SHARE_VIEWED", "Shared file opened"),
             Map.entry("SHARE_DOWNLOADED", "Shared file downloaded"), Map.entry("ROLE_CHANGED", "Role changed"),
             Map.entry("DOCTOR_REGISTERED", "Doctor registered"), Map.entry("DOCTOR_LOGIN", "Doctor signed in"),
-            Map.entry("DOCTOR_PROFILE_UPDATED", "Profile updated"));
+            Map.entry("DOCTOR_PROFILE_UPDATED", "Profile updated"),
+            Map.entry("PATIENT_PROFILE_UPDATED", "Profile updated"));
 
     private final ZoneId zone;
     private final FileStorageService files;
